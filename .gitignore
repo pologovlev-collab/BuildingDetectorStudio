@@ -1,4 +1,13 @@
 build/
 data/
 outputs/
-.vs/
+inputs/
+.vscode/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+*.vcxproj
+*.vcxproj.filters
+*.slnx
+*.png
+*.jpg

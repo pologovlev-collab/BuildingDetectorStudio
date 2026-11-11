@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(BuildingDetectorStudio)
+set(CMAKE_CXX_STANDARD 17)
+find_package(Qt6 REQUIRED COMPONENTS Quick)
+qt_standard_project_setup(REQUIRES 6.8)
+qt_add_executable(SampleApp src/main.cpp)
+qt_add_qml_module(SampleApp URI ExampleUi QML_FILES Main.qml)
+target_link_libraries(SampleApp PRIVATE Qt6::Quick)

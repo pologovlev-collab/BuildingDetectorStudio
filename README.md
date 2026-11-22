@@ -9,3 +9,7 @@ export PATH="/c/Qt/6.12.0/msvc2022_64/bin:$PATH"
 
 # 4. Запускаем программу
 ./build/qt/Release/SampleApp.exe
+
+cmake --build build/torch-basics --config Release
+
+./build/torch-basics/Release/torch_main.exe

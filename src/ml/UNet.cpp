@@ -3,17 +3,17 @@
 #include <torch/torch.h>
 
 BDSUnetImpl::BDSUnetImpl(){
-    enc1=register_module("enc1",torch::nn::Conv2d(torch::nn::Conv2dOptions(3,32,3).padding(1)));
-    enc2=register_module("enc2",torch::nn::Conv2d(torch::nn::Conv2dOptions(32,64,3).padding(1)));
-    enc3=register_module("enc3",torch::nn::Conv2d(torch::nn::Conv2dOptions(64,128,3).padding(1)));
-    bottleneck=register_module("bottleneck",torch::nn::Conv2d(torch::nn::Conv2dOptions(128,256,3).padding(1)));
+    enc1=register_module("enc1",DoubleConv(3,32));
+    enc2=register_module("enc2",DoubleConv(32,64));
+    enc3=register_module("enc3",DoubleConv(64,128));
+    bottleneck=register_module("bottleneck",DoubleConv(128,256));
     pool=register_module("pool",torch::nn::MaxPool2d(torch::nn::MaxPool2dOptions(2)));
     up3=register_module("up3",torch::nn::ConvTranspose2d(torch::nn::ConvTranspose2dOptions(256,128,2).stride(2)));
     up2=register_module("up2",torch::nn::ConvTranspose2d(torch::nn::ConvTranspose2dOptions(128,64,2).stride(2)));
     up1=register_module("up1",torch::nn::ConvTranspose2d(torch::nn::ConvTranspose2dOptions(64,32,2).stride(2)));
-    dec3=register_module("dec3",torch::nn::Conv2d(torch::nn::Conv2dOptions(256,128,3).padding(1)));
-    dec2=register_module("dec2",torch::nn::Conv2d(torch::nn::Conv2dOptions(128,64,3).padding(1)));
-    dec1=register_module("dec1",torch::nn::Conv2d(torch::nn::Conv2dOptions(64,32,3).padding(1)));
+    dec3=register_module("dec3",DoubleConv(256,128));
+    dec2=register_module("dec2",DoubleConv(128,64));
+    dec1=register_module("dec1",DoubleConv(64,32));
     final_conv=register_module("final_conv",torch::nn::Conv2d(torch::nn::Conv2dOptions(32,1,1)));
 };
 torch::Tensor BDSUnetImpl::forward(torch::Tensor x){

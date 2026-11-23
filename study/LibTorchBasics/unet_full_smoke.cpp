@@ -3,8 +3,8 @@
 
 int main(){
     torch::Tensor input1=torch::rand({1,3,64,64});
-    torch::Tensor input2=torch::rand({1,3,255,255});
-    BDSUnet unet();
+    torch::Tensor input2=torch::rand({1,3,256,256});
+    BDSUnet unet;
 
     auto output1=unet->forward(input1);
     auto output2=unet->forward(input2);

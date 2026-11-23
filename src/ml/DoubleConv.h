@@ -8,3 +8,4 @@ struct DoubleConvImpl : torch::nn::Module{
     DoubleConvImpl(int64_t in_channels, int64_t out_channels);
     torch::Tensor forward(torch::Tensor x);
 };
+TORCH_MODULE(DoubleConv);

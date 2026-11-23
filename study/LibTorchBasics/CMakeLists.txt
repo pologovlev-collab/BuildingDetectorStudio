@@ -7,19 +7,24 @@ add_executable(unet_smoke
     unet_smoke.cpp
     ../../src/ml/DoubleConv.cpp
 )
-target_link_libraries(unet_smoke PRIVATE "${TORCH_LIBRARIES}")
-add_executable(conv_basics conv_basics.cpp)
-target_link_libraries(conv_basics PRIVATE "${TORCH_LIBRARIES}")
-if(MSVC)
-    target_compile_options(conv_basics PRIVATE
-        /external:anglebrackets
-        /external:W0
-    )
-endif()
 target_include_directories(unet_smoke PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../src/ml"
 )
+target_link_libraries(unet_smoke PRIVATE "${TORCH_LIBRARIES}")
+add_executable(conv_basics conv_basics.cpp)
+target_link_libraries(conv_basics PRIVATE "${TORCH_LIBRARIES}")
 
-target_link_libraries(unet_smoke PRIVATE
-    "${TORCH_LIBRARIES}"
-)
+if(MSVC)
+    target_compile_options(unet_smoke PRIVATE
+        /external:anglebrackets
+        /external:W0
+        /wd4267
+    )
+
+    target_compile_options(conv_basics PRIVATE
+        /external:anglebrackets
+        /external:W0
+        /wd4267
+    )
+endif()
+

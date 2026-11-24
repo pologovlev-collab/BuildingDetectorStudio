@@ -12,4 +12,4 @@ export PATH="/c/Qt/6.12.0/msvc2022_64/bin:$PATH"
 
 cmake --build build/torch-basics --config Release
 
-./build/torch-basics/Release/torch_main.exe
+./build/torch-basics/Release/unet_train_smoke.exe

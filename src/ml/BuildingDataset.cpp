@@ -26,6 +26,7 @@ torch::Tensor loadMask(const std::string& path){
     }
     auto tensor=torch::from_blob(mask.data,{mask.rows,mask.cols},torch::kByte);
     tensor=tensor.permute({0,1});
-    
+
     tansor.to(torch::kFloat32)
+    return tensor;
 }

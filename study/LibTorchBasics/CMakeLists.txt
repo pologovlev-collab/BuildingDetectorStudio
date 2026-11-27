@@ -15,11 +15,6 @@ add_executable(dataset_smoke
     ../../src/ml/BuildingDataset.cpp
 )
 
-
-
-target_include_directories(dataset_smoke PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../src/ml"
-)
 target_include_directories(dataset_smoke PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../src/ml"
     ${OpenCV_INCLUDE_DIRS}
@@ -38,10 +33,5 @@ if(MSVC)
         /wd4267
     )
 
-    target_compile_options(conv_basics PRIVATE
-        /external:anglebrackets
-        /external:W0
-        /wd4267
-    )
 endif()
 

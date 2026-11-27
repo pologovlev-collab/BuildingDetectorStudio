@@ -4,6 +4,7 @@
 #include<opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 #include <torch/torch.h>
+#include <stdexcept>
 
 torch::Tensor loadImage(const std::string& path){
     cv::Mat image=cv::imread(path,cv::IMREAD_COLOR);
@@ -14,8 +15,8 @@ torch::Tensor loadImage(const std::string& path){
         image=image.clone();
     }
     cv::cvtColor(image,image,cv::COLOR_BGR2RGB);
-    auto tanser=torch::from_blob(image.data,{image.rows,image.cols,3},torch::kByte).clone();
-    tansor=tansor.permute({2,0,1}).contiguous();
+    auto tensor=torch::from_blob(image.data,{image.rows,image.cols,3},torch::kByte).clone();
+    tensor=tensor.permute({2,0,1}).contiguous();
     tensor=tensor.to(torch::kFloat32)/255.0;
     return tensor;
     
@@ -23,8 +24,7 @@ torch::Tensor loadImage(const std::string& path){
 torch::Tensor loadMask(const std::string& path){
     cv::Mat mask=cv::imread(path,cv::IMREAD_GRAYSCALE);
     if(mask.empty()){
-        std::cerr<<"Failed to load"<<path<<std::endl;
-        return torch::Tensor();
+        throw std::runtime_error("Cannot load mask: " + path);
     }
     if(!mask.isContinuous()){
         mask=mask.clone();
@@ -33,7 +33,5 @@ torch::Tensor loadMask(const std::string& path){
     tensor=tensor.unsqueeze(0);
     tensor=(tensor>0).to(torch::kFloat32);
     
-
-    tansor=tansor.to(torch::kFloat32)
     return tensor;
 }

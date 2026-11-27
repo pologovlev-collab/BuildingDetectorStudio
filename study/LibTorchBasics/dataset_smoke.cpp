@@ -2,15 +2,16 @@
 #include <iostream>
 
 int main(int argc,char* argv[]){
+    if (argc==3){
+            std::cout<<"Image and mask loaded successfully."<<std::endl;
+    } else {
+            std::cerr << "Usage: " << argv[0] << " <image_path> <mask_path>" << std::endl;
+            return 1;
+    }
     try {
         auto image=loadImage(argv[1]);
         auto mask=loadMask(argv[2]);
-        if (argc==3){
-            std::cout<<"Image and mask loaded successfully."<<std::endl;
-        } else {
-            std::cerr << "Usage: " << argv[0] << " <image_path> <mask_path>" << std::endl;
-            return 1;
-        }
+
         if (image.sizes()==torch::IntArrayRef({3,512,512})){
             std::cout<<"Image size is correct."<<std::endl;
         } else {
@@ -35,7 +36,7 @@ int main(int argc,char* argv[]){
             std::cerr << "Error: Data types are not as expected." << std::endl;
             return 1;
         }
-        if (image.sizes().size()==mask.sizes().size()){
+        if (image.size(1)==mask.size(1) && image.size(2)==mask.size(2)&&(mask.eq(0) | mask.eq(1)).all().item<bool>()){
             std::cout<<"Image and mask have the same number of dimensions."<<std::endl;
         } else {
             std::cerr << "Error: Image and mask do not have the same number of dimensions." << std::endl;

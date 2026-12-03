@@ -13,6 +13,6 @@ struct TileSample{
 torch::Tensor loadImage(const std::string& path);
 torch::Tensor loadMask(const std::string& path);
 
-std::vector<TileSample> collectSapmles(const std::string& splitPath);
+std::vector<TileSample> collectSamples(const std::string& splitPath);
 torch::Tensor loadImageTile(const TileSample& sample);
 torch::Tensor loadMaskTile(const TileSample& sample);

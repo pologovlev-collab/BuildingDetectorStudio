@@ -5,10 +5,13 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(BDS_BUILD_GEI "Build Qt application" ON)
-option(BDS_BUILD__TRAINING "Build training programs" ON)
+option(BDS_BUILD_GUI "Build Qt application" ON)
+option(BDS_BUILD_TRAINER "Build training programs" ON)
 
 find_package(Torch REQUIRED)
+message(STATUS "Torch prefix: ${TORCH_INSTALL_PREFIX}")
+message(STATUS "Torch includes: ${TORCH_INCLUDE_DIRS}")
+message(STATUS "Torch libraries: ${TORCH_LIBRARIES}")
 
 find_package(OpenCV 4 REQUIRED COMPONENTS
     core
@@ -25,22 +28,23 @@ add_library(bds_core STATIC
 
 target_include_directories(bds_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ml"
+    ${TORCH_INCLUDE_DIRS}
     ${OpenCV_INCLUDE_DIRS}
 )
 
-target_include_directories(bds_core PUBLIC 
+target_link_directories(bds_core PUBLIC 
     ${TORCH_LIBRARIES}
-    ${OpenCV_LIBRARIES}
+    ${OpenCV_LIBS}
 )
 
 if(TORCH_CXX_FLAGS)
     separate_arguments(
-        TORCH_COMPLIE_FLAGS
-        NATIVE_COMAND
+        TORCH_COMPILE_FLAGS
+        NATIVE_COMMAND
         "${TORCH_CXX_FLAGS}"
     )
     target_compile_options(bds_core PUBLIC
-        ${TORCH_COMPLIE_FLAGS}
+        ${TORCH_COMPILE_FLAGS}
     )
 endif()
 

@@ -40,17 +40,20 @@ torch::Tensor loadMask(const std::string& path){
     return tensor;
 }
 
-std::vector<TileSample> collectSapmles(const std::string& splitPath){
+std::vector<TileSample> collectSamples(const std::string& splitPath){
     fs::path imageDir=fs::path(splitPath)/"image";
     fs::path maskDir=fs::path(splitPath)/"label";
     std::vector<TileSample> samples;
-    std::mt19937 generator(std::random_device{}());
+
     for (const auto& entry:fs::directory_iterator(imageDir)){
-        for (int x=0 ;x<256; x+=256){
-            for (int y=0;y<256;y+=256){
+        for (int x=0 ;x<512; x+=256){
+            for (int y=0;y<512;y+=256){
                 if (entry.is_regular_file()){
                     std::string imagePath=entry.path().string();
-                    std::string maskPath =maskDir / entry.path().filename();
+                    std::string maskPath =(maskDir / entry.path().filename()).string();
+                    if (!fs::is_regular_file(maskPath)) {
+                        throw std::runtime_error("Mask not found: " + maskPath);
+                    }
                     samples.push_back({x,y,maskPath,imagePath});
                 }
             }
@@ -59,9 +62,7 @@ std::vector<TileSample> collectSapmles(const std::string& splitPath){
     if (samples.empty()){
         throw std::runtime_error("No samples found in the specified directory: " + splitPath);
     }
-    if (splitPath.find("train")!=std::string::npos){
-        std::shuffle(samples.begin(),samples.end(),generator);
-    }
+
     return samples;
 }
 
@@ -72,17 +73,17 @@ torch::Tensor loadImageTile(const TileSample& sample){
     if (x+256>image.size(2)||y+256>image.size(1)){
         throw std::runtime_error("Tile coordinates exceed image dimensions");
     }
-    auto title =image.slice(1,y,y+256).slice(2,x,x+256);
-    return title;
+    auto tile =image.slice(1,y,y+256).slice(2,x,x+256);
+    return tile;
 }
 
 torch::Tensor loadMaskTile(const TileSample& sample){
     auto mask=loadMask(sample.mask_path);
     int x=sample.x;
     int y=sample.y;
-    if (x+256>mask.size(2)||y+256>mask.size(1)){
+    if (x+256>mask.size(2)||y+256>mask.size(1)||x<0||y<0){
         throw std::runtime_error("Tile coordinates exceed image dimensions");
     }
-    auto title =mask.slice(1,y,y+256).slice(2,x,x+256);
-    return title;
+    auto tile =mask.slice(1,y,y+256).slice(2,x,x+256);
+    return tile;
 }

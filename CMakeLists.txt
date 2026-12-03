@@ -32,7 +32,7 @@ target_include_directories(bds_core PUBLIC
     ${OpenCV_INCLUDE_DIRS}
 )
 
-target_link_directories(bds_core PUBLIC 
+target_link_libraries(bds_core PUBLIC 
     ${TORCH_LIBRARIES}
     ${OpenCV_LIBS}
 )

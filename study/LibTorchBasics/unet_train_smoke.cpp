@@ -2,10 +2,22 @@
 #include <iostream>
 
 int main(){
-    torch::Tensor input=torch::rand({1,3,64,64});
+    torch::Device device(
+        torch::cuda::is_available()? torch::kCUDA:torch::kCPU
+    );
+    std::cout<<"Using device: "<<device<<std::endl;
     torch::manual_seed(42);
+
+    torch::Tensor input=torch::rand({1,3,256,256});
+    
     auto target=(input.select(1,0)>0.5).unsqueeze(1).to(torch::kFloat32);
+
+    input=input.to(device);
+    target=target.to(device);
+
     BDSUnet unet;
+    unet->to(device);
+    
     torch::nn::BCEWithLogitsLoss criteion;
     torch::optim::Adam optimizer(unet->parameters(),torch::optim::AdamOptions(0.001));
     for(int i=0;i<30;i++){

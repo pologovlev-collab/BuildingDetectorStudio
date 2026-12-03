@@ -1,7 +1,9 @@
 #include "BuildingDataset.h"
 #include <iostream>
 
+
 int main(int argc,char* argv[]){
+
     if (argc==3){
             std::cout<<"Image and mask loaded successfully."<<std::endl;
     } else {
@@ -44,6 +46,7 @@ int main(int argc,char* argv[]){
         }
         std::cout<<mask.mean().item<float>()*100.0f<<"% of the mask is occupied."<<std::endl;
         std::cout<<"All checks passed."<<std::endl;
+
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << std::endl;
         return 1;

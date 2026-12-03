@@ -1,8 +1,116 @@
 cmake_minimum_required(VERSION 3.20)
-project(BuildingDetectorStudio)
-set(CMAKE_CXX_STANDARD 17)
-find_package(Qt6 REQUIRED COMPONENTS Quick)
-qt_standard_project_setup(REQUIRES 6.8)
-qt_add_executable(SampleApp src/main.cpp)
-qt_add_qml_module(SampleApp URI ExampleUi QML_FILES Main.qml)
-target_link_libraries(SampleApp PRIVATE Qt6::Quick)
+project(BuildingDetectorStudio LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+option(BDS_BUILD_GEI "Build Qt application" ON)
+option(BDS_BUILD__TRAINING "Build training programs" ON)
+
+find_package(Torch REQUIRED)
+
+find_package(OpenCV 4 REQUIRED COMPONENTS
+    core
+    imgcodecs
+    imgproc
+)
+
+add_library(bds_core STATIC
+    src/ml/DoubleConv.cpp
+    src/ml/UNet.cpp
+    src/ml/BuildingDataset.cpp
+    src/ml/Metrics.cpp
+)
+
+target_include_directories(bds_core PUBLIC
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/ml"
+    ${OpenCV_INCLUDE_DIRS}
+)
+
+target_include_directories(bds_core PUBLIC 
+    ${TORCH_LIBRARIES}
+    ${OpenCV_LIBRARIES}
+)
+
+if(TORCH_CXX_FLAGS)
+    separate_arguments(
+        TORCH_COMPLIE_FLAGS
+        NATIVE_COMAND
+        "${TORCH_CXX_FLAGS}"
+    )
+    target_compile_options(bds_core PUBLIC
+        ${TORCH_COMPLIE_FLAGS}
+    )
+endif()
+
+if(MSVC)
+    target_compile_options(bds_core PUBLIC
+        /external:anglebrackets
+        /external:W0
+        /wd4267
+        /utf-8
+    )
+endif()
+
+function(bds_copy_torch_dlls target)
+    if(WIN32)
+        file(GLOB TORCH_DLLS
+            "${TORCH_INSTALL_PREFIX}/lib/*.dll"
+        )
+
+        add_custom_command(
+            TARGET ${target} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                ${TORCH_DLLS}
+                $<TARGET_FILE_DIR:${target}>
+            VERBATIM
+        )
+    endif()
+endfunction()
+
+if(BDS_BUILD_TRAINER)
+
+    add_executable(dataset_smoke
+        study/LibTorchBasics/dataset_smoke.cpp
+    )
+
+    target_link_libraries(dataset_smoke PRIVATE bds_core)
+    bds_copy_torch_dlls(dataset_smoke)
+
+    add_executable(unet_train_smoke
+        study/LibTorchBasics/unet_train_smoke.cpp
+    )
+
+    target_link_libraries(unet_train_smoke PRIVATE bds_core)
+    bds_copy_torch_dlls(unet_train_smoke)
+
+endif()
+
+if(BDS_BUILD_GUI)
+
+    find_package(Qt6 6.8 REQUIRED COMPONENTS
+        Quick
+        QuickControls2
+    )
+
+    qt_standard_project_setup(REQUIRES 6.8)
+
+    qt_add_executable(BuildingDetectorStudio
+        src/main.cpp
+    )
+
+    qt_add_qml_module(BuildingDetectorStudio
+        URI ExampleUi
+        QML_FILES Main.qml
+    )
+
+    target_link_libraries(BuildingDetectorStudio PRIVATE
+        Qt6::Quick
+        Qt6::QuickControls2
+        bds_core
+    )
+
+    bds_copy_torch_dlls(BuildingDetectorStudio)
+
+endif()

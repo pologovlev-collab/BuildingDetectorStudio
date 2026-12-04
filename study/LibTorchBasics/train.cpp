@@ -29,6 +29,7 @@ int main(){
         config.num_epochs=4;
         config.learning_rate=0.001;
         config.output_dir="outputs/mini";
+        trainModel(trainSamles, validSamples, config);
     } catch (const std::exception& e){
         std::cerr << "Error: " << e.what() << std::endl;
         return 1;

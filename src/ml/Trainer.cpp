@@ -56,7 +56,7 @@ void trainModel(const std::vector<TileSample>& trainSamples,const std::vector<Ti
 
 
     torch::Device device(torch::cuda::is_available()?torch::kCUDA:torch::kCPU);
-    
+    std::cout << "Using device: "<< device << std::endl;
     BDSUnet model;
     model->to(device);
 
@@ -82,12 +82,23 @@ void trainModel(const std::vector<TileSample>& trainSamples,const std::vector<Ti
             optimizer.zero_grad();
             auto outputs=model->forward(batch.images);
             auto loss =criterion(outputs,batch.masks);
+            double lossValue =loss.item<double>();
+            if (!std::isfinite(lossValue)) {
+                throw std::runtime_error("Training loss is not finite");
+            }
             loss.backward();
             optimizer.step();
-            double lossValue =loss.item<double>();
+            
             size_t currentBatchSize = end - start;
             totalLoss += lossValue * currentBatchSize;
             prcessed += currentBatchSize;
+
+            std::cout << "\rEpoch: "
+                << epoch + 1 << "/" << config.num_epochs
+                << " | Samples: "
+                << prcessed << "/" << samples.size()
+                << " | Loss: " << lossValue
+                << std::flush;
         }
 
         double meanLoss = totalLoss / prcessed;
@@ -103,8 +114,9 @@ void trainModel(const std::vector<TileSample>& trainSamples,const std::vector<Ti
             bestDice = result.dice;
 
             torch::save(model,config.output_dir+"/unet_best.pt");
+            std::cout << "Best model saved " << std::endl;
         }
-        std::cout << "Best model saved " << std::endl;
+        
         torch::save(model,config.output_dir+"/unet_last.pt");
     }
 }

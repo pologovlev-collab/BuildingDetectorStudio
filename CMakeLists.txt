@@ -24,6 +24,7 @@ add_library(bds_core STATIC
     src/ml/UNet.cpp
     src/ml/BuildingDataset.cpp
     src/ml/Metrics.cpp
+    src/ml/Trainer.cpp
 )
 
 target_include_directories(bds_core PUBLIC
@@ -88,6 +89,13 @@ if(BDS_BUILD_TRAINER)
 
     target_link_libraries(unet_train_smoke PRIVATE bds_core)
     bds_copy_torch_dlls(unet_train_smoke)
+
+    add_executable(bds_train 
+        study/LibTorchBasics/train.cpp
+    )
+
+    target_link_libraries(bds_train PRIVATE bds_core)
+    bds_copy_torch_dlls(bds_train)
 
 endif()
 

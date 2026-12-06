@@ -1,0 +1,89 @@
+#include <iostream>
+#include "BuildingDataset.h"
+#include <opencv2/core.hpp>
+#include<opencv2/imgcodecs.hpp>
+#include <opencv2/imgproc.hpp>
+#include <torch/torch.h>
+#include <stdexcept>
+#include <filesystem>
+#include<random>
+
+namespace fs = std::filesystem;
+
+torch::Tensor loadImage(const std::string& path){
+    cv::Mat image=cv::imread(path,cv::IMREAD_COLOR);
+    if(image.empty()){
+        throw std::runtime_error("Cannot load image: " + path);
+    }
+    if(!image.isContinuous()){
+        image=image.clone();
+    }
+    cv::cvtColor(image,image,cv::COLOR_BGR2RGB);
+    auto tensor=torch::from_blob(image.data,{image.rows,image.cols,3},torch::kByte).clone();
+    tensor=tensor.permute({2,0,1}).contiguous();
+    tensor=tensor.to(torch::kFloat32)/255.0;
+    return tensor;
+    
+}
+torch::Tensor loadMask(const std::string& path){
+    cv::Mat mask=cv::imread(path,cv::IMREAD_GRAYSCALE);
+    if(mask.empty()){
+        throw std::runtime_error("Cannot load mask: " + path);
+    }
+    if(!mask.isContinuous()){
+        mask=mask.clone();
+    }
+    auto tensor=torch::from_blob(mask.data,{mask.rows,mask.cols},torch::kByte).clone();
+    tensor=tensor.unsqueeze(0);
+    tensor=(tensor>0).to(torch::kFloat32);
+    
+    return tensor;
+}
+
+std::vector<TileSample> collectSamples(const std::string& splitPath){
+    fs::path imageDir=fs::path(splitPath)/"image";
+    fs::path maskDir=fs::path(splitPath)/"label";
+    std::vector<TileSample> samples;
+
+    for (const auto& entry:fs::directory_iterator(imageDir)){
+        for (int x=0 ;x<512; x+=256){
+            for (int y=0;y<512;y+=256){
+                if (entry.is_regular_file()){
+                    std::string imagePath=entry.path().string();
+                    std::string maskPath =(maskDir / entry.path().filename()).string();
+                    if (!fs::is_regular_file(maskPath)) {
+                        throw std::runtime_error("Mask not found: " + maskPath);
+                    }
+                    samples.push_back({x,y,maskPath,imagePath});
+                }
+            }
+        }
+    }
+    if (samples.empty()){
+        throw std::runtime_error("No samples found in the specified directory: " + splitPath);
+    }
+
+    return samples;
+}
+
+torch::Tensor loadImageTile(const TileSample& sample){
+    auto image=loadImage(sample.image_path);
+    int x=sample.x;
+    int y=sample.y;
+    if (x+256>image.size(2)||y+256>image.size(1)){
+        throw std::runtime_error("Tile coordinates exceed image dimensions");
+    }
+    auto tile =image.slice(1,y,y+256).slice(2,x,x+256);
+    return tile;
+}
+
+torch::Tensor loadMaskTile(const TileSample& sample){
+    auto mask=loadMask(sample.mask_path);
+    int x=sample.x;
+    int y=sample.y;
+    if (x+256>mask.size(2)||y+256>mask.size(1)||x<0||y<0){
+        throw std::runtime_error("Tile coordinates exceed image dimensions");
+    }
+    auto tile =mask.slice(1,y,y+256).slice(2,x,x+256);
+    return tile;
+}

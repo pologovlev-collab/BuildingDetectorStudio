@@ -25,10 +25,12 @@ add_library(bds_core STATIC
     src/ml/BuildingDataset.cpp
     src/ml/Metrics.cpp
     src/ml/Trainer.cpp
+    src/geometry/ConturExtractor.cpp
 )
 
 target_include_directories(bds_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ml"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/geometry"
     ${TORCH_INCLUDE_DIRS}
     ${OpenCV_INCLUDE_DIRS}
 )
@@ -79,23 +81,28 @@ if(BDS_BUILD_TRAINER)
     add_executable(dataset_smoke
         study/LibTorchBasics/dataset_smoke.cpp
     )
-
     target_link_libraries(dataset_smoke PRIVATE bds_core)
     bds_copy_torch_dlls(dataset_smoke)
+
 
     add_executable(unet_train_smoke
         study/LibTorchBasics/unet_train_smoke.cpp
     )
-
     target_link_libraries(unet_train_smoke PRIVATE bds_core)
     bds_copy_torch_dlls(unet_train_smoke)
+
 
     add_executable(bds_train 
         study/LibTorchBasics/train.cpp
     )
-
     target_link_libraries(bds_train PRIVATE bds_core)
     bds_copy_torch_dlls(bds_train)
+
+    add_executable(geometry_smoke
+    study/GeometryPractice/geometry_smoke.cpp
+    )
+    target_link_libraries(geometry_smoke PRIVATE bds_core)
+    bds_copy_torch_dlls(geometry_smoke)
 
 endif()
 

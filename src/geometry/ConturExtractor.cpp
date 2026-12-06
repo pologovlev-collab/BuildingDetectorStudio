@@ -20,9 +20,12 @@ std::vector<BuildingCandidate> extractBuildings(const cv::Mat& mask,double minAr
     std::vector<BuildingCandidate> buildings;
 
     for (const auto& contur:contours){
+        if (contur.size() < 3) {
+            continue;
+        }
         double area =cv::contourArea(contur);
 
-        if (area < minArea) {
+        if (area < minArea || area <= 0.0) {
             continue;
         }
         
@@ -31,11 +34,13 @@ std::vector<BuildingCandidate> extractBuildings(const cv::Mat& mask,double minAr
         double aspectRatio =static_cast<double>(bbox.width)/bbox.height;
         double compactness=4.0*std::numbers::pi*area/(perimeter*perimeter);
         double extent = (area) / static_cast<double>(bbox.area());
-
+        if (perimeter <= 0.0 ||bbox.width <= 0 ||bbox.height <= 0) {
+            continue;
+        }
         BuildingCandidate building;
 
-        building.id=static_cast<int>(buildings.size());
-        building.contours=contur;
+        building.id=static_cast<int>(buildings.size())+1;
+        building.contour=contur;
         building.boundingBox=bbox;
         building.area=area;
         building.perimeter=perimeter;

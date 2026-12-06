@@ -4,11 +4,11 @@
 
 struct BuildingCandidate{
     int id=0;
-    std::vector<cv::Point> contours;
+    std::vector<cv::Point> contour;
     cv::Rect boundingBox;
     double area=0.0;
     double perimeter=0.0;
     double aspectRatio=0.0;
     double extent=0.0;
     double compactness=0.0;
-}
+};

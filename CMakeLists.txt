@@ -26,6 +26,7 @@ add_library(bds_core STATIC
     src/ml/Metrics.cpp
     src/ml/Trainer.cpp
     src/geometry/ConturExtractor.cpp
+    src/geometry/BuildingExporter.cpp
 )
 
 target_include_directories(bds_core PUBLIC

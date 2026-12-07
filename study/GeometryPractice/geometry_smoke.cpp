@@ -9,7 +9,7 @@
 using namespace std::filesystem;
 int main(){
     cv::Mat mask =cv::imread(
-        "data/whu/raw/val/label/val_0.tif",
+        "data/whu/raw/val/label/val_3.tif",
         cv::IMREAD_GRAYSCALE
     );
     if (mask.empty()){

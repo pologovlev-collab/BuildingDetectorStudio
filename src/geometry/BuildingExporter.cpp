@@ -33,7 +33,7 @@ void exportBuildingsJson(
 
     for (const auto& building : buildings) {
 
-        file.startWriteStruct("bulding",cv::FileNode::MAP);
+        file.startWriteStruct("",cv::FileNode::MAP);
 
         file.write("id", building.id);
         file.write("area", building.area);
@@ -59,7 +59,7 @@ void exportBuildingsJson(
         //Записываем массив polygon
         file.startWriteStruct("polygon", cv::FileNode::SEQ);
         for (const auto& point : building.polygon) {
-            file.startWriteStruct("point", cv::FileNode::MAP);
+            file.startWriteStruct("", cv::FileNode::MAP);
             file.write("x", point.x);
             file.write("y", point.y);
             file.endWriteStruct();

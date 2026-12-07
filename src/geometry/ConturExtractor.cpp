@@ -31,12 +31,14 @@ std::vector<BuildingCandidate> extractBuildings(const cv::Mat& mask,double minAr
         
         double perimeter=cv::arcLength(contur,true);
         auto bbox = cv::boundingRect(contur);
-        double aspectRatio =static_cast<double>(bbox.width)/bbox.height;
-        double compactness=4.0*std::numbers::pi*area/(perimeter*perimeter);
-        double extent = (area) / static_cast<double>(bbox.area());
         if (perimeter <= 0.0 ||bbox.width <= 0 ||bbox.height <= 0) {
             continue;
         }
+        
+        double aspectRatio =static_cast<double>(bbox.width)/bbox.height;
+        double compactness=4.0*std::numbers::pi*area/(perimeter*perimeter);
+        double extent = (area) / static_cast<double>(bbox.area());
+
         std::vector<cv::Point> polygon;
         double epsilon =std::min(0.01 *perimeter,5.0);
 

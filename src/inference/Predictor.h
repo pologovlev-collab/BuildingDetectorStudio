@@ -2,6 +2,7 @@
 
 #include <opencv2/core.hpp>
 #include <string>
+#include "UNet.h"
 
 class Predictor {
     public:

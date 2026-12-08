@@ -1,18 +1,41 @@
 # BuildingDetector Studio
 
-Сегментация зданий на аэрофотоснимках. C++20, LibTorch, OpenCV, Qt 6 / QML.
+Сегментация зданий на аэрофотоснимках: C++20, LibTorch, OpenCV, Qt 6 / QML.
 
 ## 1. Подготовка (Windows, Git Bash)
 
-Необходимы MSVC x64, CMake, OpenCV 4, Qt 6.8+ и LibTorch. Для GPU — CUDA-версия LibTorch и совместимый CUDA Toolkit. Локальные профили `local-cpu` и `local-cuda` задаются в `CMakeUserPresets.json` (не хранится в Git).
+Зависимости: MSVC x64, CMake, OpenCV 4, LibTorch, Qt 6.8+ (GUI). Для GPU — CUDA-версия LibTorch и совместимый CUDA Toolkit. Команды рассчитаны на настроенные локальные профили `local-cpu` и `local-cuda` в `CMakeUserPresets.json` (не хранится в Git).
+
+Из корня проекта:
 
 ```bash
-cd /d/progect/BuildingDetectorStudio
 export PATH="/c/Qt/6.12.0/msvc2022_64/bin:/c/libs/opencv/build/x64/vc16/bin:$PATH"
 cmake --list-presets
 ```
 
-## 2. Запуск GUI (CPU)
+Для инференса помести выбранные веса в `models/bds_unet_v1.pt`. Датасет WHU для обучения и тестов: `data/whu/raw/{train,val,test}/{image,label}/`.
+
+## 2. Обнаружение зданий (GPU)
+
+```bash
+cmake --preset local-cuda
+cmake --build --preset local-cuda --target bds_predict
+./build/cuda/Release/bds_predict.exe "models/bds_unet_v1.pt" "data/whu/raw/val/image/val_3.tif" cuda
+```
+
+## 3. Обнаружение зданий (CPU)
+
+```bash
+cmake --preset local-cpu
+cmake --build --preset local-cpu --target bds_predict
+./build/qt/Release/bds_predict.exe "models/bds_unet_v1.pt" "data/whu/raw/val/image/val_3.tif" cpu
+```
+
+Можно заменить путь к изображению на свой PNG, JPG или TIFF. Например, `inputs/photo.png`. Если режим не указан, используется CPU.
+
+Результаты (перезаписываются при новом запуске):
+
+## 4. Запуск GUI (CPU)
 
 ```bash
 cmake --preset local-cpu
@@ -20,64 +43,54 @@ cmake --build --preset local-cpu --target BuildingDetectorStudio
 ./build/qt/Release/BuildingDetectorStudio.exe
 ```
 
-## 3. Обучение U-Net (GPU)
+Пока GUI — просмотрщик изображений; интеграция анализа ещё не завершена.
+
+## 5. Обучение U-Net
+
+GPU:
 
 ```bash
-cmake --preset local-cuda
+cmake --preset local-cuda -DBDS_BUILD_TRAINER=ON
 cmake --build --preset local-cuda --target bds_train
 ./build/cuda/Release/bds_train.exe
 ```
 
-## 4. Обучение U-Net (CPU)
+CPU:
 
 ```bash
-cmake --preset local-cpu
+cmake --preset local-cpu -DBDS_BUILD_TRAINER=ON
 cmake --build --preset local-cpu --target bds_train
 ./build/qt/Release/bds_train.exe
 ```
 
-Параметры обучения меняются в `study/LibTorchBasics/train.cpp`: `batch_size`, `num_epochs`, `learning_rate`, `output_dir`. После изменения пересобрать `bds_train`. Каждый запуск обучает модель с нуля; для нового эксперимента указать новый `output_dir`.
+Параметры находятся в `src/cli/train.cpp`. Каждый запуск обучает модель с нуля. Для каждого нового эксперимента меняй `output_dir`, чтобы не перезаписывать веса и метрики.
 
-Датасет WHU: `data/whu/raw/{train,val,test}/{image,label}/`.
-
-## 5. Проверка U-Net на GPU
+## 6. Smoke-тесты
 
 ```bash
-cmake --preset local-cuda
+cmake --preset local-cuda -DBDS_BUILD_TESTS=ON
+cmake --build --preset local-cuda --target dataset_smoke
+./build/cuda/Release/dataset_smoke.exe data/whu/raw/val/image/val_3.tif data/whu/raw/val/label/val_3.tif
+
 cmake --build --preset local-cuda --target unet_train_smoke
 ./build/cuda/Release/unet_train_smoke.exe
+
+cmake --build --preset local-cuda --target geometry_smoke
+./build/cuda/Release/geometry_smoke.exe
 ```
 
-Мониторинг GPU в отдельном терминале:
+Тест геометрии использует `val_3.tif` и записывает результаты в `outputs/geometry/`. Для CPU замени профиль на `local-cpu`, а `build/cuda` на `build/qt`.
+
+## 7. Сборка всего проекта / сброс кеша
 
 ```bash
-nvidia-smi -l 1
+cmake --preset local-cpu
+cmake --build --preset local-cpu
 ```
 
-## 6. Проверка загрузки изображения и маски
-
-```bash
-cmake --preset local-cuda
-cmake --build --preset local-cuda --target dataset_smoke
-./build/cuda/Release/dataset_smoke.exe data/whu/raw/test/image/0.tif data/whu/raw/test/label/0.tif
-```
-
-При необходимости заменить `0.tif` именем существующей пары.
-
-## 7. Результаты обучения
-
-```bash
-ls -lh outputs/mini/
-cat outputs/mini/metrics.csv
-```
-
-Заменить `mini` на имя нужного эксперимента. `unet_best.pt` — лучшая модель по Validation Dice, `unet_last.pt` — последняя модель, `metrics.csv` — история обучения.
-
-## 8. Чистая конфигурация при проблемах с CMake
+При проблемах с кешем:
 
 ```bash
 cmake --preset local-cuda --fresh
-cmake --build --preset local-cuda --target bds_train
+cmake --build --preset local-cuda --target bds_predict
 ```
-
-Для CPU заменить `local-cuda` на `local-cpu`. Все команды запускаются из корня проекта.

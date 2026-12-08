@@ -1,0 +1,16 @@
+#pragma once
+
+#include <opencv2/core.hpp>
+#include <string>
+
+class Predictor {
+    public:
+        explicit Predictor(const std::string& weightsPath,bool useCuda = false);
+        cv::Mat predictProbabilities(const cv::Mat& image);
+    private:
+            
+        torch::Device device_;
+        BDSUnet model_;
+
+        cv::Mat predictTile(const cv::Mat& tile);
+};

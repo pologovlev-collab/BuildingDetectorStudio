@@ -15,14 +15,8 @@ torch::Tensor loadImage(const std::string& path){
     if(image.empty()){
         throw std::runtime_error("Cannot load image: " + path);
     }
-    if(!image.isContinuous()){
-        image=image.clone();
-    }
-    cv::cvtColor(image,image,cv::COLOR_BGR2RGB);
-    auto tensor=torch::from_blob(image.data,{image.rows,image.cols,3},torch::kByte).clone();
-    tensor=tensor.permute({2,0,1}).contiguous();
-    tensor=tensor.to(torch::kFloat32)/255.0;
-    return tensor;
+
+    return imageToTensor(image);
     
 }
 torch::Tensor loadMask(const std::string& path){
@@ -38,6 +32,25 @@ torch::Tensor loadMask(const std::string& path){
     tensor=(tensor>0).to(torch::kFloat32);
     
     return tensor;
+}
+
+torch::Tensor imageToTensor(const cv::Mat& image){
+    if(image.empty()||image.type()!=CV_8UC3){
+        throw std::runtime_error("Invalid image");
+    }
+    cv::Mat rgb;
+
+    cv::cvtColor(image,rgb,cv::COLOR_BGR2RGB);
+    if(!rgb.isContinuous()){
+        rgb=rgb.clone();
+    }
+
+    auto tensor=torch::from_blob(rgb.data,
+        {rgb.rows,rgb.cols,3},
+        torch::kUInt8
+        ).clone();
+    tensor=tensor.permute({2,0,1}).contiguous();    
+    return tensor.to(torch::kFloat32)/255.0;
 }
 
 std::vector<TileSample> collectSamples(const std::string& splitPath){

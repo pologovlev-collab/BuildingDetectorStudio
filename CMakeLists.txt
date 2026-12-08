@@ -27,11 +27,13 @@ add_library(bds_core STATIC
     src/ml/Trainer.cpp
     src/geometry/ConturExtractor.cpp
     src/geometry/BuildingExporter.cpp
+    src/interface/Predictor.cpp
 )
 
 target_include_directories(bds_core PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ml"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/geometry"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/inference"
     ${TORCH_INCLUDE_DIRS}
     ${OpenCV_INCLUDE_DIRS}
 )
@@ -104,6 +106,14 @@ if(BDS_BUILD_TRAINER)
     )
     target_link_libraries(geometry_smoke PRIVATE bds_core)
     bds_copy_torch_dlls(geometry_smoke)
+
+    add_executable(bds_predict
+    src/cli/predict.cpp
+    )
+
+    target_link_libraries(bds_predict PRIVATE bds_core)
+
+    bds_copy_torch_dlls(bds_predict)
 
 endif()
 

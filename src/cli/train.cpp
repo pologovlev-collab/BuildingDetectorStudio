@@ -24,7 +24,7 @@ int main()
         config.batch_size = 8;
         config.num_epochs = 50;
         config.learning_rate = 0.001;
-        config.output_dir = "outputs/full_30_epochs";
+        config.output_dir = "outputs/full_50_epochs";
         trainModel(trainSamples, valSamples, config);
     }
     catch (const std::exception &e)

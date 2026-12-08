@@ -4,6 +4,7 @@
 #include <opencv2/imgproc.hpp>
 #include <algorithm>
 #include <stdexcept>
+#include "ModelConfig.h"
 
 Predictor::Predictor(const std::string &weightsPath, bool useCuda)
     : device_(useCuda ? torch::kCUDA : torch::kCPU)
@@ -19,7 +20,7 @@ Predictor::Predictor(const std::string &weightsPath, bool useCuda)
 cv::Mat Predictor::predictTile(const cv::Mat &tile)
 {
 
-    if (tile.empty() || tile.rows != 256 || tile.cols != 256 || tile.type() != CV_8UC3)
+    if (tile.empty() || tile.rows != bds::kTileSize  || tile.cols != bds::kTileSize || tile.type() != CV_8UC3)
     {
         throw std::runtime_error("Invalid tile");
     }
@@ -29,7 +30,7 @@ cv::Mat Predictor::predictTile(const cv::Mat &tile)
     auto logits = model_->forward(tensor);
     auto probabilities = torch::sigmoid(logits);
 
-    if (probabilities.sizes() != torch::IntArrayRef({1, 1, 256, 256}))
+    if (probabilities.sizes() != torch::IntArrayRef({1, 1, bds::kTileSize, bds::kTileSize}))
     {
         throw std::runtime_error("Unexpected output shape");
     }
@@ -50,7 +51,7 @@ cv::Mat Predictor::predictProbabilities(const cv::Mat &image)
     {
         throw std::runtime_error("Invalid image");
     }
-    constexpr int tileSize = 256;
+    constexpr int tileSize = bds::kTileSize;
 
     cv::Mat probablities = cv::Mat::zeros(image.rows, image.cols, CV_32FC1);
     for (int y = 0; y < image.rows; y += tileSize)

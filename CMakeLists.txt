@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(BDS_BUILD_GUI "Build Qt application" ON)
 option(BDS_BUILD_TRAINER "Build training programs" ON)
+option(BDS_BUILD_TESTS "Build smoke tests" ON)
 
 find_package(Torch REQUIRED)
 message(STATUS "Torch prefix: ${TORCH_INSTALL_PREFIX}")
@@ -94,33 +95,11 @@ target_link_libraries(bds_predict PRIVATE bds_core)
 bds_copy_torch_dlls(bds_predict)
 
 if(BDS_BUILD_TRAINER)
-
-    add_executable(dataset_smoke
-        study/LibTorchBasics/dataset_smoke.cpp
-    )
-    target_link_libraries(dataset_smoke PRIVATE bds_core)
-    bds_copy_torch_dlls(dataset_smoke)
-
-
-    add_executable(unet_train_smoke
-        study/LibTorchBasics/unet_train_smoke.cpp
-    )
-    target_link_libraries(unet_train_smoke PRIVATE bds_core)
-    bds_copy_torch_dlls(unet_train_smoke)
-
-
     add_executable(bds_train 
         src/cli/train.cpp
     )
     target_link_libraries(bds_train PRIVATE bds_core)
     bds_copy_torch_dlls(bds_train)
-
-    add_executable(geometry_smoke
-        study/GeometryPractice/geometry_smoke.cpp
-    )
-    target_link_libraries(geometry_smoke PRIVATE bds_core)
-    bds_copy_torch_dlls(geometry_smoke)
-
 endif()
 
 if(BDS_BUILD_GUI)
@@ -148,5 +127,29 @@ if(BDS_BUILD_GUI)
     )
 
     bds_copy_torch_dlls(BuildingDetectorStudio)
+
+endif()
+
+if(BDS_BUILD_TESTS)
+
+    add_executable(dataset_smoke
+        tests/dataset_smoke.cpp
+    )
+    target_link_libraries(dataset_smoke PRIVATE bds_core)
+    bds_copy_torch_dlls(dataset_smoke)
+
+
+    add_executable(unet_train_smoke
+        tests/unet_train_smoke.cpp
+    )
+    target_link_libraries(unet_train_smoke PRIVATE bds_core)
+    bds_copy_torch_dlls(unet_train_smoke)
+
+
+    add_executable(geometry_smoke
+        tests/geometry_smoke.cpp
+    )
+    target_link_libraries(geometry_smoke PRIVATE bds_core)
+    bds_copy_torch_dlls(geometry_smoke)
 
 endif()

@@ -21,7 +21,10 @@ int main (int argc, char * arg[]){
         weightsPath=arg[1];
         imagePath=arg[2];
         mode= (argc==4)?arg[3]:"cpu";
-        bool useCuda=(mode=="cuda")?true:false;
+        if (mode != "cpu" && mode != "cuda") {
+            throw std::invalid_argument("Invalid device");
+        }
+        bool useCuda=(mode=="cuda");
         cv::Mat image=cv::imread(imagePath,cv::IMREAD_COLOR);
         if(image.empty()){
             throw std::runtime_error("Cannot load image: "+imagePath);
@@ -44,7 +47,18 @@ int main (int argc, char * arg[]){
             throw std::runtime_error("Cannot save overlay image: "+overlayPath.string());
         }
         cv::imwrite(originalPath.string(), image);
+        if(!cv::imwrite(originalPath.string(), image)){
+            throw std::runtime_error("Cannot save original image: "+originalPath.string());
+        }
         exportBuildingsJson(result.buildings,image.size(),buildingsPath.string());
+        std::cout << "Image size: "
+          << image.cols << "x"
+          << image.rows << '\n';
+
+        std::cout << "Device: " << mode << '\n';
+
+        std::cout << "Buildings found: "<< result.buildings.size() << '\n';
+        std::cout << "Analysis completed successfully\n";
     }
     catch(const std::exception& e){
         std::cerr<<"Error: "<<e.what()<<std::endl;

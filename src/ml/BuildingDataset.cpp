@@ -84,7 +84,7 @@ torch::Tensor loadImageTile(const TileSample& sample){
     auto image=loadImage(sample.image_path);
     int x=sample.x;
     int y=sample.y;
-    if (x+bds::kTileSize>image.size(2)||y+bds::kTileSize>image.size(1)){
+    if (x+bds::kTileSize>image.size(2)||y+bds::kTileSize>image.size(1)||x<0||y<0){
         throw std::runtime_error("Tile coordinates exceed image dimensions");
     }
     auto tile =image.slice(1,y,y+bds::kTileSize).slice(2,x,x+bds::kTileSize);

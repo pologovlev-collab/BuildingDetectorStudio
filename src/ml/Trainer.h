@@ -11,6 +11,7 @@ struct TrainConfig
     double learning_rate = 0.001;
     int seed = 42;
     std::string output_dir = "outputs";
+    bool use_batch_norm = false;
 };
 struct EpochResult
 {

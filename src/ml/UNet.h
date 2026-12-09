@@ -16,7 +16,7 @@ struct BDSUnetImpl : torch::nn::Module {
     torch::nn::ConvTranspose2d up1{nullptr};
     torch::nn::ConvTranspose2d up2{nullptr};
     torch::nn::ConvTranspose2d up3{nullptr};
-    BDSUnetImpl();
+    BDSUnetImpl(bool useBatchNorm=false);
     torch::Tensor forward(torch::Tensor x);
 };
 TORCH_MODULE(BDSUnet);

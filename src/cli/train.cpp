@@ -21,10 +21,11 @@ int main()
 
         TrainConfig config;
 
+        config.use_batch_norm = true;
         config.batch_size = 8;
-        config.num_epochs = 50;
+        config.num_epochs = 40;
         config.learning_rate = 0.001;
-        config.output_dir = "outputs/full_50_epochs";
+        config.output_dir = "outputs/mixed_v3";
         trainModel(trainSamples, valSamples, config);
     }
     catch (const std::exception &e)

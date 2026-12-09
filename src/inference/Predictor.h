@@ -6,7 +6,11 @@
 
 class Predictor {
     public:
-        explicit Predictor(const std::string& weightsPath,bool useCuda = false);
+        explicit Predictor(
+            const std::string& weightsPath,
+            bool useCuda = false,
+            bool useBatchNorm = false
+        );
         cv::Mat predictProbabilities(const cv::Mat& image);
     private:
             

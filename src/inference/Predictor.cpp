@@ -6,8 +6,8 @@
 #include <stdexcept>
 #include "ModelConfig.h"
 
-Predictor::Predictor(const std::string &weightsPath, bool useCuda)
-    : device_(useCuda ? torch::kCUDA : torch::kCPU)
+Predictor::Predictor(const std::string &weightsPath, bool useCuda, bool useBatchNorm)
+    : device_(useCuda ? torch::kCUDA : torch::kCPU),model_(useBatchNorm)
 {
     if (useCuda && !torch::cuda::is_available())
     {

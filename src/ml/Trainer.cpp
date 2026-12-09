@@ -61,7 +61,7 @@ void trainModel(const std::vector<TileSample> &trainSamples, const std::vector<T
 
     torch::Device device(torch::cuda::is_available() ? torch::kCUDA : torch::kCPU);
     std::cout << "Using device: " << device << std::endl;
-    BDSUnet model;
+    BDSUnet model(config.use_batch_norm);
     model->to(device);
 
     torch::nn::BCEWithLogitsLoss criterion;

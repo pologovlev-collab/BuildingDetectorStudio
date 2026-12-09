@@ -9,6 +9,7 @@ class Predictor;
 struct AnalysisConfig{
     double threshold = 0.5;
     double minArea = 20.0;
+    bool use_batch_norm = false;
 };
 
 struct AnalysisResult{

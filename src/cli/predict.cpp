@@ -8,7 +8,7 @@
 #include <string>
 
 int main (int argc, char * arg[]){
-    if(argc!=4 && argc!=3){
+    if(argc!=4 && argc!=3,argc!=5){
         std::cerr<<"Usage: bds_predict weights image [cpu|cuda]"<<std::endl;
         return 1;
     };
@@ -17,21 +17,34 @@ int main (int argc, char * arg[]){
         std::string weightsPath;
         std::string imagePath;
         std::string mode;
+        bool useBatchNorm=false;
 
         weightsPath=arg[1];
         imagePath=arg[2];
         mode= (argc==4)?arg[3]:"cpu";
+
+        if (argc==5 && std::string(arg[4])=="bn"){
+            useBatchNorm=true;
+        }
+
         if (mode != "cpu" && mode != "cuda") {
             throw std::invalid_argument("Invalid device");
         }
+
         bool useCuda=(mode=="cuda");
+
         cv::Mat image=cv::imread(imagePath,cv::IMREAD_COLOR);
+
         if(image.empty()){
             throw std::runtime_error("Cannot load image: "+imagePath);
         }
-        Predictor predictor(weightsPath,useCuda);
+        Predictor predictor(weightsPath,useCuda,useBatchNorm);
+
         AnalysisConfig config;
+        config.use_batch_norm = useBatchNorm;
+
         auto result=analyzeImage(predictor,image,config);
+
         std::filesystem::path outputDir="outputs/predictions";
         std::filesystem::create_directories(outputDir);
         auto maskPath=outputDir/"mask.png";

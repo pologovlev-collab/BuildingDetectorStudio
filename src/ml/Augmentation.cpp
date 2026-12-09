@@ -1,4 +1,7 @@
 #include "Augmentation.h"
+#include <torch/nn/functional/padding.h>
+#include <torch/nn/functional/upsampling.h>
+#include <torch/nn/functional/pooling.h>
 
 namespace F= torch::nn::functional;
 namespace {
@@ -57,35 +60,64 @@ void augmentSample(
     }
 
     if(chance(config.rotation,rng)){
-        auto rand=randomInt(0,4,rng);
+        auto rand=randomInt(1,3,rng);
         image=torch::rot90(image,rand,{1,2});
         mask=torch::rot90(mask,rand,{1,2});
     }
 
-    if(chance(config.scale,rng)){
-        double randomS=randomDouble(0.6,1.4,rng);
-        mask=F::interpolate(
-            mask.unsqueeze(0),
-            F::InterpolateFuncOptions()
-            .size(std::vector<int64_t>{
-                static_cast<int64_t>(mask.size(1)*randomS),
-                static_cast<int64_t>(mask.size(2)*randomS)
-            })
-            .mode(torch::kBilinear)
-        ).squeeze(0);
+if (chance(config.scale, rng))
+{
+    double factor = randomDouble(0.6, 1.4, rng);
 
-        image=F::interpolate(
-            image.unsqueeze(0),
-            F::InterpolateFuncOptions()
-            .size(std::vector<int64_t>{
-                static_cast<int64_t>(image.size(1)*randomS),
-                static_cast<int64_t>(image.size(2)*randomS)
-            })
+    int64_t s = image.size(1);
+    int64_t n = static_cast<int64_t>(s * factor);
+
+    image = F::interpolate(
+        image.unsqueeze(0),
+        F::InterpolateFuncOptions()
+            .size(std::vector<int64_t>{n, n})
             .mode(torch::kBilinear)
             .align_corners(false)
-        ).squeeze(0);     
+    ).squeeze(0);
 
+    mask = F::interpolate(
+        mask.unsqueeze(0),
+        F::InterpolateFuncOptions()
+            .size(std::vector<int64_t>{n, n})
+            .mode(torch::kNearest)
+    ).squeeze(0);
+
+    if (n > s)
+    {
+        int64_t offset = (n - s) / 2;
+
+        image = image.slice(1, offset, offset + s)
+                     .slice(2, offset, offset + s);
+
+        mask = mask.slice(1, offset, offset + s)
+                   .slice(2, offset, offset + s);
     }
+
+    else if (n < s)
+    {
+        int64_t left = (s - n) / 2;
+        int64_t right = s - n - left;
+
+        auto options = F::PadFuncOptions({
+            left, right, left, right
+        }).mode(torch::kReflect);
+
+        image = F::pad(
+            image.unsqueeze(0), options
+        ).squeeze(0);
+
+        mask = F::pad(
+            mask.unsqueeze(0), options
+        ).squeeze(0);
+    }
+
+    image = image.clamp(0, 1);
+}
 
     if(chance(config.brightness, rng)){
         double brightness=randomDouble(-0.25,0.25,rng);
@@ -114,6 +146,17 @@ void augmentSample(
         auto sigma=randomDouble(0.01,0.05,rng);
         auto noise=torch::randn_like(image)*sigma;
         image=(image+noise).clamp(0,1);
+    }
+
+    if (chance(config.blur, rng))
+    {
+        image = F::avg_pool2d(
+            image.unsqueeze(0),
+            F::AvgPool2dFuncOptions(3)
+                .stride(1)
+                .padding(1)
+                .count_include_pad(false)
+        ).squeeze(0).clamp(0, 1);
     }
 
 }

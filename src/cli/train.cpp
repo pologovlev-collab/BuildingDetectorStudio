@@ -20,7 +20,7 @@ int main()
         std::shuffle(valSamples.begin(), valSamples.end(), generator);
 
         TrainConfig config;
-
+        config.augmentation.enabled = true;
         config.use_batch_norm = true;
         config.batch_size = 8;
         config.num_epochs = 40;

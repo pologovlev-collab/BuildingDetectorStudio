@@ -14,3 +14,5 @@ cmake_install.cmake
 CMakeUserPresets.json
 models/*.pt
 models/*.pth
+preparation.log
+prepare_datasets_v3.py

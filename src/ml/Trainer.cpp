@@ -15,8 +15,8 @@ Batch loadBatch(
     const std::vector<TileSample> &samples, 
     size_t start, size_t end, 
     const torch::Device &device,
-    const AugmentationConfig *augmentation=nullptr,
-    std::mt19937* rng=nullptr
+    const AugmentationConfig *augmentation,
+    std::mt19937* rng
 ){
     std::vector<torch::Tensor> imageTensors;
     std::vector<torch::Tensor> maskTensors;
@@ -85,8 +85,6 @@ void trainModel(
 
     std::mt19937 rng(config.seed);
     std::mt19937 augmentationRng(config.seed + 1); 
-
-    config.augmentation.enabled = true;
 
     for (int epoch = 0; epoch < config.num_epochs; ++epoch)
     {

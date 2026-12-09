@@ -11,21 +11,36 @@
 #include <cmath>
 #include <fstream>
 
-Batch loadBatch(const std::vector<TileSample> &samples, size_t start, size_t end, const torch::Device &device)
-{
+Batch loadBatch(
+    const std::vector<TileSample> &samples, 
+    size_t start, size_t end, 
+    const torch::Device &device,
+    const AugmentationConfig *augmentation=nullptr,
+    std::mt19937* rng=nullptr
+){
     std::vector<torch::Tensor> imageTensors;
     std::vector<torch::Tensor> maskTensors;
     for (size_t i = start; i < end; ++i)
     {
-        imageTensors.push_back(loadImageTile(samples[i]));
-        maskTensors.push_back(loadMaskTile(samples[i]));
+        auto image = loadImageTile(samples[i]);
+        auto mask = loadMaskTile(samples[i]);
+
+        if(augmentation && rng){
+            augmentSample(image, mask, *augmentation, *rng);
+        }
+
+        imageTensors.push_back(image);
+        maskTensors.push_back(mask);
     }
     return Batch{
         torch::stack(imageTensors, 0).to(device),
         torch::stack(maskTensors, 0).to(device)};
 }
 
-void trainModel(const std::vector<TileSample> &trainSamples, const std::vector<TileSample> &valSamples, const TrainConfig &config)
+void trainModel(
+    const std::vector<TileSample> &trainSamples, 
+    const std::vector<TileSample> &valSamples, 
+    const TrainConfig &config)
 {
     if (config.batch_size <= 0 ||
         config.num_epochs <= 0 ||
@@ -69,6 +84,9 @@ void trainModel(const std::vector<TileSample> &trainSamples, const std::vector<T
     torch::optim::Adam optimizer(model->parameters(), torch::optim::AdamOptions(config.learning_rate));
 
     std::mt19937 rng(config.seed);
+    std::mt19937 augmentationRng(config.seed + 1); 
+
+    config.augmentation.enabled = true;
 
     for (int epoch = 0; epoch < config.num_epochs; ++epoch)
     {
@@ -84,7 +102,14 @@ void trainModel(const std::vector<TileSample> &trainSamples, const std::vector<T
 
             size_t end = std::min(start + batchSize, samples.size());
 
-            auto batch = loadBatch(samples, start, end, device);
+            auto batch = loadBatch(
+                samples, 
+                start, 
+                end, 
+                device,
+                &config.augmentation,
+                &augmentationRng
+            );
             optimizer.zero_grad();
             auto outputs = model->forward(batch.images);
             auto loss = criterion(outputs, batch.masks);

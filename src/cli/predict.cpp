@@ -8,7 +8,7 @@
 #include <string>
 
 int main (int argc, char * arg[]){
-    if(argc!=4 && argc!=3,argc!=5){
+    if(argc!=4 && argc!=3&&argc!=5){
         std::cerr<<"Usage: bds_predict weights image [cpu|cuda]"<<std::endl;
         return 1;
     };
@@ -21,9 +21,12 @@ int main (int argc, char * arg[]){
 
         weightsPath=arg[1];
         imagePath=arg[2];
-        mode= (argc==4)?arg[3]:"cpu";
+        mode= (argc>=4)?arg[3]:"cpu";
 
-        if (argc==5 && std::string(arg[4])=="bn"){
+        if (argc==5 ){
+            if(std::string(arg[4])!="bn"){
+                throw std::invalid_argument("Invalid architecture");
+            }
             useBatchNorm=true;
         }
 
@@ -59,8 +62,8 @@ int main (int argc, char * arg[]){
         if(!overlay_bool){
             throw std::runtime_error("Cannot save overlay image: "+overlayPath.string());
         }
-        cv::imwrite(originalPath.string(), image);
-        if(!cv::imwrite(originalPath.string(), image)){
+        bool original_bool=cv::imwrite(originalPath.string(), image);
+        if(!original_bool){
             throw std::runtime_error("Cannot save original image: "+originalPath.string());
         }
         exportBuildingsJson(result.buildings,image.size(),buildingsPath.string());

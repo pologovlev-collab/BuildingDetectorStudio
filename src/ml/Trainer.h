@@ -3,6 +3,7 @@
 #include "BuildingDataset.h"
 #include <vector>
 #include "UNet.h"
+#include "Augmentation.h"
 
 struct TrainConfig
 {
@@ -12,6 +13,7 @@ struct TrainConfig
     int seed = 42;
     std::string output_dir = "outputs";
     bool use_batch_norm = false;
+    AugmentationConfig augmentation;
 };
 struct EpochResult
 {
@@ -41,4 +43,7 @@ Batch loadBatch(
     const std::vector<TileSample> &samples,
     size_t start,
     size_t end,
-    const torch::Device &device);
+    const torch::Device &device,
+    const AugmentationConfig *augmentation=nullptr,
+    std::mt19937* rng=nullptr
+);

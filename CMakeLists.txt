@@ -25,6 +25,7 @@ add_library(bds_core STATIC
     src/ml/UNet.cpp
     src/ml/BuildingDataset.cpp
     src/ml/Metrics.cpp
+    src/ml/Augmentation.cpp
     src/ml/Trainer.cpp
 
     src/geometry/ContourExtractor.cpp
@@ -151,5 +152,11 @@ if(BDS_BUILD_TESTS)
     )
     target_link_libraries(geometry_smoke PRIVATE bds_core)
     bds_copy_torch_dlls(geometry_smoke)
+
+    add_executable(augmentation_smoke
+        tests/augmentation_smoke.cpp
+    )
+    target_link_libraries(augmentation_smoke PRIVATE bds_core)
+    bds_copy_torch_dlls(augmentation_smoke)
 
 endif()

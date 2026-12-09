@@ -16,15 +16,17 @@ DoubleConvImpl::DoubleConvImpl(int64_t in_channels, int64_t out_channels, bool u
 };
 torch::Tensor DoubleConvImpl::forward(torch::Tensor x) {
     x=conv->forward(x);
-    x=torch::relu(x);
+    
     if (bn1){
         x=bn1->forward(x);
     }
-    x=conv2->forward(x);
     x=torch::relu(x);
+    x=conv2->forward(x);
+    
     if (bn2){
         x=bn2->forward(x);
     } 
+    x=torch::relu(x);
     return x;
 };
 

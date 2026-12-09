@@ -4,41 +4,40 @@
 #include <vector>
 #include "UNet.h"
 
-struct Trainconfig {
-    int batch_size=4;
-    int num_epochs=4;
-    double learning_rate=0.001;
-    int seed=42;
-    std::string output_dir="outputs";
+struct TrainConfig
+{
+    int batch_size = 4;
+    int num_epochs = 4;
+    double learning_rate = 0.001;
+    int seed = 42;
+    std::string output_dir = "outputs";
 };
-struct EpochResult {
+struct EpochResult
+{
     double loss;
     double dice;
     double iou;
 };
 
-struct Batch {
+struct Batch
+{
     torch::Tensor images;
     torch::Tensor masks;
 };
 
 void trainModel(
-    const std::vector<TileSample>& trainSamples,
-    const std::vector<TileSample>& valSamples,
-    const Trainconfig& config
-);
-
+    const std::vector<TileSample> &trainSamples,
+    const std::vector<TileSample> &valSamples,
+    const TrainConfig &config);
 
 EpochResult validate(
-    BDSUnet& model,
-    const std::vector<TileSample>& valSamples,
+    BDSUnet &model,
+    const std::vector<TileSample> &valSamples,
     size_t batchSize,
-    const torch::Device& device
-);
+    const torch::Device &device);
 
 Batch loadBatch(
-    const std::vector<TileSample>& samples,
+    const std::vector<TileSample> &samples,
     size_t start,
     size_t end,
-    const torch::Device& device
-); 
+    const torch::Device &device);

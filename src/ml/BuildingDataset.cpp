@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <filesystem>
 #include<random>
+#include "ModelConfig.h"
 
 namespace fs = std::filesystem;
 
@@ -15,14 +16,8 @@ torch::Tensor loadImage(const std::string& path){
     if(image.empty()){
         throw std::runtime_error("Cannot load image: " + path);
     }
-    if(!image.isContinuous()){
-        image=image.clone();
-    }
-    cv::cvtColor(image,image,cv::COLOR_BGR2RGB);
-    auto tensor=torch::from_blob(image.data,{image.rows,image.cols,3},torch::kByte).clone();
-    tensor=tensor.permute({2,0,1}).contiguous();
-    tensor=tensor.to(torch::kFloat32)/255.0;
-    return tensor;
+
+    return imageToTensor(image);
     
 }
 torch::Tensor loadMask(const std::string& path){
@@ -40,14 +35,33 @@ torch::Tensor loadMask(const std::string& path){
     return tensor;
 }
 
+torch::Tensor imageToTensor(const cv::Mat& image){
+    if(image.empty()||image.type()!=CV_8UC3){
+        throw std::runtime_error("Invalid image");
+    }
+    cv::Mat rgb;
+
+    cv::cvtColor(image,rgb,cv::COLOR_BGR2RGB);
+    if(!rgb.isContinuous()){
+        rgb=rgb.clone();
+    }
+
+    auto tensor=torch::from_blob(rgb.data,
+        {rgb.rows,rgb.cols,3},
+        torch::kUInt8
+        ).clone();
+    tensor=tensor.permute({2,0,1}).contiguous();    
+    return tensor.to(torch::kFloat32)/255.0;
+}
+
 std::vector<TileSample> collectSamples(const std::string& splitPath){
     fs::path imageDir=fs::path(splitPath)/"image";
     fs::path maskDir=fs::path(splitPath)/"label";
     std::vector<TileSample> samples;
 
     for (const auto& entry:fs::directory_iterator(imageDir)){
-        for (int x=0 ;x<512; x+=256){
-            for (int y=0;y<512;y+=256){
+        for (int x=0 ;x<512; x+=bds::kTileSize){
+            for (int y=0;y<512;y+=bds::kTileSize){
                 if (entry.is_regular_file()){
                     std::string imagePath=entry.path().string();
                     std::string maskPath =(maskDir / entry.path().filename()).string();
@@ -70,10 +84,10 @@ torch::Tensor loadImageTile(const TileSample& sample){
     auto image=loadImage(sample.image_path);
     int x=sample.x;
     int y=sample.y;
-    if (x+256>image.size(2)||y+256>image.size(1)){
+    if (x+bds::kTileSize>image.size(2)||y+bds::kTileSize>image.size(1)||x<0||y<0){
         throw std::runtime_error("Tile coordinates exceed image dimensions");
     }
-    auto tile =image.slice(1,y,y+256).slice(2,x,x+256);
+    auto tile =image.slice(1,y,y+bds::kTileSize).slice(2,x,x+bds::kTileSize);
     return tile;
 }
 
@@ -81,9 +95,9 @@ torch::Tensor loadMaskTile(const TileSample& sample){
     auto mask=loadMask(sample.mask_path);
     int x=sample.x;
     int y=sample.y;
-    if (x+256>mask.size(2)||y+256>mask.size(1)||x<0||y<0){
+    if (x+bds::kTileSize>mask.size(2)||y+bds::kTileSize>mask.size(1)||x<0||y<0){
         throw std::runtime_error("Tile coordinates exceed image dimensions");
     }
-    auto tile =mask.slice(1,y,y+256).slice(2,x,x+256);
+    auto tile =mask.slice(1,y,y+bds::kTileSize).slice(2,x,x+bds::kTileSize);
     return tile;
 }

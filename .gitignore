@@ -12,3 +12,5 @@ cmake_install.cmake
 *.png
 *.jpg
 CMakeUserPresets.json
+models/*.pt
+models/*.pth

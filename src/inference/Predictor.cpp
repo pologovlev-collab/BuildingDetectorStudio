@@ -5,6 +5,43 @@
 #include <algorithm>
 #include <stdexcept>
 #include "ModelConfig.h"
+#include "InferenceConfig.h"
+
+namespace{
+    std::vector<int> generatePositions(
+    int length,
+    int tileSize,
+    int stride
+    ){
+        std::vector<int> positions;
+        if (length <= tileSize) {
+            positions.push_back(0);
+            return positions;
+        }
+        for (int pos =0;pos<length;pos+=stride){
+            if (pos + tileSize > length){
+                pos = length - tileSize;
+            }
+            positions.push_back(pos);
+        }
+        return positions;
+
+    }
+    cv::Mat createWeightWindow(int tileSize){
+        if (tileSize <= 0) {
+            throw std::invalid_argument("Tile size must be positive");
+        }
+        cv::Mat weightWindow(tileSize, tileSize, CV_32FC1);
+        for (int i = 0; i < tileSize; i++) {
+            for ( int j =0;j<tileSize;j++){
+                float weight = (0.1f + 0.9f*(1.0f -std::abs(2*i/(tileSize-1.0f)-1.0f))) *
+                              (0.1f + 0.9f*(1.0f -std::abs(2*j/(tileSize-1.0f)-1.0f)));
+                weightWindow.at<float>(i, j) = weight;
+            }
+    }
+        return weightWindow;
+    }
+}
 
 Predictor::Predictor(const std::string &weightsPath, bool useCuda, bool useBatchNorm)
     : device_(useCuda ? torch::kCUDA : torch::kCPU),model_(useBatchNorm)
@@ -45,18 +82,32 @@ cv::Mat Predictor::predictTile(const cv::Mat &tile)
     return result.clone();
 }
 
-cv::Mat Predictor::predictProbabilities(const cv::Mat &image)
+cv::Mat Predictor::predictProbabilities(const cv::Mat &image, const InferenceConfig& config)
 {
     if (image.empty() || image.type() != CV_8UC3)
     {
         throw std::runtime_error("Invalid image");
     }
     constexpr int tileSize = bds::kTileSize;
+    if (config.stride >=1 && config.stride > tileSize)
+    {
+        throw std::runtime_error("Invalid stride");
+    }
+    std::vector<int> xPositions = generatePositions(image.cols, tileSize, config.stride);
+    std::vector<int> yPositions = generatePositions(image.rows, tileSize, config.stride);
+
+    if(config.weightBlending){
+        cv::Mat weightWindow = createWeightWindow(tileSize);
+    }
+    else{
+        cv::Mat weightWindow = cv::Mat::ones(tileSize, tileSize, CV_32FC1);
+    }
 
     cv::Mat probablities = cv::Mat::zeros(image.rows, image.cols, CV_32FC1);
-    for (int y = 0; y < image.rows; y += tileSize)
+    for (int y : yPositions)
     {
-        for (int x = 0; x < image.cols; x += tileSize)
+
+        for (int x : xPositions)
         {
             int width = std::min(tileSize, image.cols - x);
             int height = std::min(tileSize, image.rows - y);
@@ -79,5 +130,21 @@ cv::Mat Predictor::predictProbabilities(const cv::Mat &image)
             cropped.copyTo(destination);
         }
     }
+    if (config.weightBlending) {
+        cv::Mat weightSum = cv::Mat::zeros(image.rows, image.cols, CV_32FC1);
+        for (int y : yPositions) {
+            for (int x : xPositions) {
+                int width = std::min(tileSize, image.cols - x);
+                int height = std::min(tileSize, image.rows - y);
+                cv::Rect region(x, y, width, height);
+                cv::Mat weightRegion = weightWindow(cv::Rect(0, 0, width, height));
+                cv::Mat destination = weightSum(region);
+                weightRegion.copyTo(destination);
+                
+            }
+        }
+        cv::divide(probablities, weightSum, probablities);
+    }
     return probablities;
 }
+

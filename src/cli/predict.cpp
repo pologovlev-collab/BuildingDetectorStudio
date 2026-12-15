@@ -8,8 +8,8 @@
 #include <string>
 
 int main (int argc, char * arg[]){
-    if(argc!=4 && argc!=3&&argc!=5){
-        std::cerr<<"Usage: bds_predict weights image [cpu|cuda]"<<std::endl;
+    if(argc!=4 && argc!=3&&argc!=5&&argc!=6&&argc!=7){
+        std::cerr<<"Usage: bds_predict weights image [cpu|cuda] [bn|no-bn] [stride] [weighted|uniform]"<<std::endl;
         return 1;
     };
     try{
@@ -22,8 +22,27 @@ int main (int argc, char * arg[]){
         weightsPath=arg[1];
         imagePath=arg[2];
         mode= (argc>=4)?arg[3]:"cpu";
-
-        if (argc==5 ){
+        if (argc>=7){
+            if(std::string(arg[6])=="weighted"){
+                config.weightBlending=true;
+            }
+            else if(std::string(arg[6])=="uniform"){
+                config.weightBlending=false;
+            }
+            else{
+                throw std::invalid_argument("Invalid weight blending option");
+            }
+        }
+        if (argc>=6){
+            try{
+                config.stride=std::stoi(arg[5]);
+            }
+            catch(const std::exception& e){
+                throw std::invalid_argument("Invalid stride value");
+            }
+        }
+    
+        if (argc>=5 ){
             if(std::string(arg[4])!="bn"){
                 throw std::invalid_argument("Invalid architecture");
             }

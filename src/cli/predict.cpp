@@ -9,10 +9,11 @@
 
 int main (int argc, char * arg[]){
     if(argc!=4 && argc!=3&&argc!=5&&argc!=6&&argc!=7){
-        std::cerr<<"Usage: bds_predict weights image [cpu|cuda] [bn|no-bn] [stride] [weighted|uniform]"<<std::endl;
+        std::cerr<<"Usage: bds_predict weights image [cpu|cuda] [bn|no-bn] [stride] [weighted|uniform] [single|multi] [plain|tta]"<<std::endl;
         return 1;
     };
     try{
+        AnalysisConfig config;
 
         std::string weightsPath;
         std::string imagePath;
@@ -22,31 +23,62 @@ int main (int argc, char * arg[]){
         weightsPath=arg[1];
         imagePath=arg[2];
         mode= (argc>=4)?arg[3]:"cpu";
-        if (argc>=7){
-            if(std::string(arg[6])=="weighted"){
-                config.weightBlending=true;
+
+        if (argc>=5 ){
+            if(std::string(arg[4])=="bn"){
+                useBatchNorm=true;
             }
-            else if(std::string(arg[6])=="uniform"){
-                config.weightBlending=false;
+            else if(std::string(arg[4])=="no-bn"){
+                useBatchNorm=false;
             }
             else{
-                throw std::invalid_argument("Invalid weight blending option");
+                throw std::invalid_argument("Invalid batch norm option");
             }
         }
+
         if (argc>=6){
             try{
-                config.stride=std::stoi(arg[5]);
+                config.inference.stride=std::stoi(arg[5]);
             }
             catch(const std::exception& e){
                 throw std::invalid_argument("Invalid stride value");
             }
         }
-    
-        if (argc>=5 ){
-            if(std::string(arg[4])!="bn"){
-                throw std::invalid_argument("Invalid architecture");
+
+        if (argc>=7){
+            if(std::string(arg[6])=="weighted"){
+                config.inference.weightBlending=true;
             }
-            useBatchNorm=true;
+            else if(std::string(arg[6])=="uniform"){
+                config.inference.weightBlending=false;
+            }
+            else{
+                throw std::invalid_argument("Invalid weight blending option");
+            }
+        }
+
+        if (argc>=8){
+            if(std::string(arg[7])=="single"){
+                config.inference.scales={1.0};
+            }
+            else if(std::string(arg[7])=="multi"){
+                config.inference.scales={0.5,1.0,1.5};
+            }
+            else{
+                throw std::invalid_argument("Invalid scale option");
+            }
+        }
+
+        if (argc>=9){
+            if(std::string(arg[8])=="plain"){
+                config.inference.useTTA=false;
+            }
+            else if(std::string(arg[8])=="tta"){
+                config.inference.useTTA=true;
+            }
+            else{
+                throw std::invalid_argument("Invalid TTA option");
+            }
         }
 
         if (mode != "cpu" && mode != "cuda") {
@@ -62,7 +94,7 @@ int main (int argc, char * arg[]){
         }
         Predictor predictor(weightsPath,useCuda,useBatchNorm);
 
-        AnalysisConfig config;
+       
         config.use_batch_norm = useBatchNorm;
 
         auto result=analyzeImage(predictor,image,config);

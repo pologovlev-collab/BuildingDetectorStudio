@@ -6,6 +6,8 @@
 #include <stdexcept>
 #include "ModelConfig.h"
 #include "InferenceConfig.h"
+#include <cmath>
+#include<vector>
 
 namespace{
     std::vector<int> generatePositions(
@@ -13,16 +15,25 @@ namespace{
     int tileSize,
     int stride
     ){
+        if (tileSize <= 1 || stride <= 0 && stride<=tileSize) {
+            throw std::invalid_argument("Tile size and stride must be positive");
+        }
+        if (length <= 0) {
+            throw std::invalid_argument("Length must be positive");
+        }
         std::vector<int> positions;
         if (length <= tileSize) {
             positions.push_back(0);
             return positions;
         }
-        for (int pos =0;pos<length;pos+=stride){
+        for (int pos =0;pos<length-tileSize;pos+=stride){
             if (pos + tileSize > length){
                 pos = length - tileSize;
             }
             positions.push_back(pos);
+        }
+        if (positions.empty() || positions.back() + tileSize < length) {
+            positions.push_back(length - tileSize);
         }
         return positions;
 
@@ -82,33 +93,30 @@ cv::Mat Predictor::predictTile(const cv::Mat &tile)
     return result.clone();
 }
 
-cv::Mat Predictor::predictProbabilities(const cv::Mat &image, const InferenceConfig& config)
-{
-    if (image.empty() || image.type() != CV_8UC3)
-    {
-        throw std::runtime_error("Invalid image");
-    }
+cv::Mat Predictor::predictSingleScale(
+    const cv::Mat& image,
+    const InferenceConfig& config
+){
     constexpr int tileSize = bds::kTileSize;
-    if (config.stride >=1 && config.stride > tileSize)
-    {
+    if (config.stride > tileSize || config.stride < 1){
         throw std::runtime_error("Invalid stride");
     }
     std::vector<int> xPositions = generatePositions(image.cols, tileSize, config.stride);
     std::vector<int> yPositions = generatePositions(image.rows, tileSize, config.stride);
-
+    cv::Mat weightWindow;
     if(config.weightBlending){
-        cv::Mat weightWindow = createWeightWindow(tileSize);
+        weightWindow = createWeightWindow(tileSize);
     }
     else{
-        cv::Mat weightWindow = cv::Mat::ones(tileSize, tileSize, CV_32FC1);
+        weightWindow = cv::Mat::ones(tileSize, tileSize, CV_32FC1);
     }
 
     cv::Mat probablities = cv::Mat::zeros(image.rows, image.cols, CV_32FC1);
-    for (int y : yPositions)
-    {
+    cv::Mat weightSum = cv::Mat::zeros(image.rows, image.cols, CV_32FC1);
 
-        for (int x : xPositions)
-        {
+    for (int y : yPositions){
+
+        for (int x : xPositions){
             int width = std::min(tileSize, image.cols - x);
             int height = std::min(tileSize, image.rows - y);
             cv::Rect region(x, y, width, height);
@@ -123,28 +131,92 @@ cv::Mat Predictor::predictProbabilities(const cv::Mat &image, const InferenceCon
                 0,
                 tileSize - width,
                 cv::BORDER_REPLICATE | cv::BORDER_ISOLATED);
-
-            cv::Mat predicted = predictTile(padded);
-            cv::Mat cropped = predicted(cv::Rect(0, 0, width, height));
-            cv::Mat destination = probablities(region);
-            cropped.copyTo(destination);
-        }
-    }
-    if (config.weightBlending) {
-        cv::Mat weightSum = cv::Mat::zeros(image.rows, image.cols, CV_32FC1);
-        for (int y : yPositions) {
-            for (int x : xPositions) {
-                int width = std::min(tileSize, image.cols - x);
-                int height = std::min(tileSize, image.rows - y);
-                cv::Rect region(x, y, width, height);
-                cv::Mat weightRegion = weightWindow(cv::Rect(0, 0, width, height));
-                cv::Mat destination = weightSum(region);
-                weightRegion.copyTo(destination);
-                
+            cv::Mat predicted;
+            if (config.useTTA){
+                predicted = predictTileWithTTA(padded);
             }
+            else{
+                predicted = predictTile(padded);
+            }
+
+            cv::Mat cropped = predicted(cv::Rect(0, 0, width, height));
+
+
+            cv::Mat croppedWeights = weightWindow(cv::Rect(0, 0, width, height));
+            
+            cv::Mat weighted =cropped.mul(croppedWeights);
+
+            cv::Mat destination = probablities(region);
+            destination += weighted;
+
+            weightSum(region) += croppedWeights;
+            
         }
-        cv::divide(probablities, weightSum, probablities);
     }
+    double minWeight;
+    cv::minMaxLoc(weightSum, &minWeight);
+    if (minWeight <= 0.0){
+        throw std::runtime_error("Weight sum contains non-positive values");
+    }
+
+    cv::divide(probablities, weightSum, probablities);
     return probablities;
 }
 
+
+
+cv::Mat Predictor::predictProbabilities(const cv::Mat &image, const InferenceConfig& config){
+    if (image.empty() || image.type() != CV_8UC3){
+        throw std::runtime_error("Invalid image");
+    }
+    if(config.scales.empty()){
+        throw std::runtime_error("Scales vector is empty");
+    }
+
+    for (size_t i = 1; i < config.scales.size(); ++i) {
+        if (!std::isfinite(config.scales[i]) || config.scales[i] <= 0.25 || config.scales[i] > 2.0) {
+            throw std::runtime_error("Invalid scale value");
+        }
+    }
+
+    cv::Mat probobilitySum = cv::Mat::zeros(image.rows, image.cols, CV_32FC1);
+    for(double scale:config.scales){
+        auto height = static_cast<int>(std::round(image.rows * scale));
+        height = std::max(height, 1);
+        auto width = static_cast<int>(std::round(image.cols * scale));
+        width = std::max(width, 1);
+        cv::Mat resizedImage;
+        if(width == image.cols && height == image.rows){
+            resizedImage = image;
+        }
+        else if(scale > 1.0){
+            cv::resize(image, resizedImage, cv::Size(width, height), 0, 0, cv::INTER_LINEAR);
+        }
+        else {
+            cv::resize(image, resizedImage, cv::Size(width, height), 0, 0, cv::INTER_AREA);
+        }
+        cv::Mat singleScaleProbabilities = predictSingleScale(resizedImage, config);
+        
+        if(width == image.cols && height == image.rows){
+            resizedImage = image;
+        }
+        else if(scale > 1.0){
+            cv::resize(image, resizedImage, cv::Size(width, height), 0, 0, cv::INTER_AREA);
+        }
+        else {
+            cv::resize(image, resizedImage, cv::Size(width, height), 0, 0, cv::INTER_LINEAR);
+        }
+        probobilitySum += singleScaleProbabilities;
+    }
+
+    return probobilitySum/static_cast<float>(config.scales.size());
+
+
+}
+
+cv::Mat Predictor::predictTileWithTTA(
+    const cv::Mat& tile
+){
+    const int flipCodes[] = {0, 1, -1};
+    return predictTile(tile);
+}

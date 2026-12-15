@@ -3,6 +3,7 @@
 #include <opencv2/core.hpp>
 #include "BuildingCandidate.h"
 #include <vector>
+#include "InferenceConfig.h"
 
 class Predictor;
 

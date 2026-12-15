@@ -20,7 +20,7 @@ AnalysisResult analyzeImage(
 
     AnalysisResult result;
 
-    result.probabilities =predictor.predictProbabilities(image);
+    result.probabilities =predictor.predictProbabilities(image,config.inference);
 
     // Далее формируем маску,
     cv::compare(

@@ -3,7 +3,8 @@
 #include <opencv2/core.hpp>
 #include <string>
 #include "UNet.h"
-#include<vec>
+#include<vector>
+#include "InferenceConfig.h"
 
 class Predictor {
     public:
@@ -13,19 +14,18 @@ class Predictor {
             bool useBatchNorm = false
         );
         cv::Mat predictProbabilities(const cv::Mat& image,const InferenceConfig& config);
+
     private:
-            
+        cv::Mat predictTileWithTTA(
+            const cv::Mat& tile
+        );
         torch::Device device_;
         BDSUnet model_;
-
+        cv::Mat predictSingleScale(
+            const cv::Mat& image,
+            const InferenceConfig& config
+        );
         cv::Mat predictTile(const cv::Mat& tile);
 };
 
 
-std::vector<int> generatePositions(
-    int length,
-    int tileSize,
-    int stride
-);
-
-cv::Mat createWeightWindow(int tileSize);

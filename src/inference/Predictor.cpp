@@ -15,7 +15,7 @@ namespace{
     int tileSize,
     int stride
     ){
-        if (tileSize <= 1 || stride <= 0 && stride<=tileSize) {
+        if (tileSize <= 0 || stride <= 0 || stride > tileSize) {
             throw std::invalid_argument("Tile size and stride must be positive");
         }
         if (length <= 0) {
@@ -27,9 +27,6 @@ namespace{
             return positions;
         }
         for (int pos =0;pos<length-tileSize;pos+=stride){
-            if (pos + tileSize > length){
-                pos = length - tileSize;
-            }
             positions.push_back(pos);
         }
         if (positions.empty() || positions.back() + tileSize < length) {
@@ -39,7 +36,7 @@ namespace{
 
     }
     cv::Mat createWeightWindow(int tileSize){
-        if (tileSize <= 0) {
+        if (tileSize <= 1) {
             throw std::invalid_argument("Tile size must be positive");
         }
         cv::Mat weightWindow(tileSize, tileSize, CV_32FC1);
@@ -173,8 +170,8 @@ cv::Mat Predictor::predictProbabilities(const cv::Mat &image, const InferenceCon
         throw std::runtime_error("Scales vector is empty");
     }
 
-    for (size_t i = 1; i < config.scales.size(); ++i) {
-        if (!std::isfinite(config.scales[i]) || config.scales[i] <= 0.25 || config.scales[i] > 2.0) {
+    for (double scale : config.scales) {
+        if (!std::isfinite(scale) || scale <= 0.25 || scale > 2.0) {
             throw std::runtime_error("Invalid scale value");
         }
     }
@@ -197,15 +194,16 @@ cv::Mat Predictor::predictProbabilities(const cv::Mat &image, const InferenceCon
         }
         cv::Mat singleScaleProbabilities = predictSingleScale(resizedImage, config);
         
-        if(width == image.cols && height == image.rows){
-            resizedImage = image;
+        if (singleScaleProbabilities.size() != image.size()) {
+            cv::resize(
+                singleScaleProbabilities,
+                singleScaleProbabilities,
+                image.size(),
+                0, 0,
+                scale < 1.0 ? cv::INTER_LINEAR : cv::INTER_AREA
+            );
         }
-        else if(scale > 1.0){
-            cv::resize(image, resizedImage, cv::Size(width, height), 0, 0, cv::INTER_AREA);
-        }
-        else {
-            cv::resize(image, resizedImage, cv::Size(width, height), 0, 0, cv::INTER_LINEAR);
-        }
+
         probobilitySum += singleScaleProbabilities;
     }
 
@@ -217,6 +215,19 @@ cv::Mat Predictor::predictProbabilities(const cv::Mat &image, const InferenceCon
 cv::Mat Predictor::predictTileWithTTA(
     const cv::Mat& tile
 ){
+    cv::Mat sum = predictTile(tile);
     const int flipCodes[] = {0, 1, -1};
-    return predictTile(tile);
+    for(int flipCode : flipCodes){
+        cv::Mat flippedTile;
+        cv::flip(tile, flippedTile, flipCode);
+
+        cv::Mat predictedFlipped = predictTile(flippedTile);
+
+        cv::Mat predicted;
+ 
+        cv::flip(predictedFlipped, predicted, flipCode);
+
+        sum += predicted;
+    }
+    return sum/4.0f;
 }

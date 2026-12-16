@@ -34,6 +34,7 @@ add_library(bds_core STATIC
     src/inference/Predictor.cpp
 
     src/analysis/BuildingAnalyzer.cpp
+    src/analysis/MaskPostprocessor.cpp
 )
 
 target_include_directories(bds_core PUBLIC

@@ -8,8 +8,8 @@
 #include <string>
 
 int main (int argc, char * arg[]){
-    if(argc!=4 && argc!=3&&argc!=5&&argc!=6&&argc!=7){
-        std::cerr<<"Usage: bds_predict weights image [cpu|cuda] [bn|no-bn] [stride] [weighted|uniform] [single|multi] [plain|tta]"<<std::endl;
+    if(argc<3||argc>10){
+        std::cerr<<"Usage: bds_predict weights image [cpu|cuda] [bn|no-bn] [stride] [weighted|uniform] [single|multi] [plain|tta] [raw|clean]"<<std::endl;
         return 1;
     };
     try{
@@ -78,6 +78,17 @@ int main (int argc, char * arg[]){
             }
             else{
                 throw std::invalid_argument("Invalid TTA option");
+            }
+        }
+        if(argc>=10){
+            if(std::string(arg[9])=="raw"){
+                config.morphology.enabled=false;
+            }
+            else if(std::string(arg[9])=="clean"){
+                config.morphology.enabled=true;
+            }
+            else{
+                throw std::invalid_argument("Invalid morphology option");
             }
         }
 

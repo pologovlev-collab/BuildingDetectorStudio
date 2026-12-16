@@ -29,6 +29,8 @@ AnalysisResult analyzeImage(
         result.mask,
         cv::CMP_GT
     );
+
+    result.mask = postprocessMask(result.mask, config.morphology);
     // здания и визуализацию
     result.buildings=extractBuildings(
         result.mask,

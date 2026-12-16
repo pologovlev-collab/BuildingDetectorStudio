@@ -4,6 +4,7 @@
 #include "BuildingCandidate.h"
 #include <vector>
 #include "InferenceConfig.h"
+#include "MaskPostprocessor.h"
 
 class Predictor;
 
@@ -12,6 +13,7 @@ struct AnalysisConfig{
     double minArea = 20.0;
     bool use_batch_norm = false;
     InferenceConfig inference;
+    MorphologyConfig morphology;
 };
 
 struct AnalysisResult{

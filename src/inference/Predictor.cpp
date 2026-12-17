@@ -171,7 +171,7 @@ cv::Mat Predictor::predictProbabilities(const cv::Mat &image, const InferenceCon
     }
 
     for (double scale : config.scales) {
-        if (!std::isfinite(scale) || scale <= 0.25 || scale > 2.0) {
+        if (!std::isfinite(scale) || scale < 0.25 || scale > 2.0) {
             throw std::runtime_error("Invalid scale value");
         }
     }

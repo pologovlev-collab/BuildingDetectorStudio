@@ -11,26 +11,11 @@ AnalysisResult analyzeImage(
     const cv::Mat& image,
     const AnalysisConfig& config
 ) {
-    if (!std::isfinite(config.threshold) ||
-        config.threshold < 0.0 ||
-        config.threshold > 1.0) {
-
-        throw std::invalid_argument("Invalid threshold");
-    }
-
     AnalysisResult result;
 
     result.probabilities =predictor.predictProbabilities(image,config.inference);
 
-    // Далее формируем маску,
-    cv::compare(
-        result.probabilities,
-        cv::Scalar(config.threshold),
-        result.mask,
-        cv::CMP_GT
-    );
-
-    result.mask = postprocessMask(result.mask, config.morphology);
+    result.mask =createBinaryMask(result.probabilities,config.threshold,config.morphology);
     // здания и визуализацию
     result.buildings=extractBuildings(
         result.mask,

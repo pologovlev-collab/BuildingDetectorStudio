@@ -96,6 +96,14 @@ add_executable(bds_predict
 target_link_libraries(bds_predict PRIVATE bds_core)
 bds_copy_torch_dlls(bds_predict)
 
+
+add_executable(bds_evaluate
+    src/cli/evaluate.cpp
+)
+
+target_link_libraries(bds_evaluate PRIVATE bds_core)
+bds_copy_torch_dlls(bds_evaluate)
+
 if(BDS_BUILD_TRAINER)
     add_executable(bds_train 
         src/cli/train.cpp

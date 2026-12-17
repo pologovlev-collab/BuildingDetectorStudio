@@ -2,7 +2,13 @@
 
 Статус на 17.12.2026: на исходном HEAD d1f47d2 evaluate.cpp пуст; исправленные файлы и evaluator предоставлены автору в архиве BDS_10_3H_update.zip в чате. Этот документ не утверждает, что код архива уже в Git. Перед заменой файлов проверить чистоту дерева и diff. Trainer, U-Net и веса не меняются.
 
-## Исправления архива
+## Актуальный компактный вариант (решение автора 17.12.2026)
+
+Архив не применять. Вручную исправить FP/FN, ссылки const cv::Mat&, include OpenCV, проверки масок/вероятностей, LUT фильтрацию, default config и stoi. Один профиль за запуск, prepared image/label, sourceName как в train.cpp, сортировка перед shuffle с seed 42, лимит на источник (0 = все). Один forward на изображение для всех порогов и способов обработки. Validation: 0.30..0.70 шаг 0.05, raw/clean (при желании components); test: только один фиксированный порог и режим, без подбора. CSV в stdout, прогресс/ошибки в stderr. CLI целевой: bds_evaluate val 128 baseline; bds_evaluate test 0 baseline 0.45 raw. Веса и data/prepared можно зафиксировать внутри программы для текущего эксперимента. Метрики micro по источникам и ALL. Подготовленные тайлы 256x256 не позволяют измерить эффект overlap/weighted на масштабе 1; не делать такой вывод, целые сцены — отдельный эксперимент с контролем leakage. Сценарий из архива ниже оставлен только как историческая расширенная альтернатива, его команды не подходят компактной версии. GUI: src/gui/Main.qml, AnalysisController.h/.cpp, при необходимости main.cpp; обновить CMake/QML resource alias, оставить ExampleUi/Main. Без переписывания U-Net и Trainer.
+
+## Историческая расширенная реализация — не применять без отдельного решения
+
+### Исправления архива
 
 - Metrics: FP = countNonZero(prediction)-TP; FN = countNonZero(target)-TP; исправлена перестановка FP/FN. Новый calculateMaskMetrics принимает const cv::Mat& и использует общий validMask. Tensor calculateMetrics для Trainer сохранён по смыслу.
 - MaskPostprocessor: проверка бинарности через inRange(1,254), проверка перед raw, проверка minComponentPixels и диапазонов параметров, NaN/Inf в probability map. Connected components: keep[label] = 0/255, затем один проход по labels.ptr<int>(y) с записью в result.ptr<unsigned char>(y). Восстановление O(N+K), вместо O(K+MN) для M прошедших фильтр компонент.

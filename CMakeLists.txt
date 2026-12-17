@@ -117,12 +117,15 @@ if(BDS_BUILD_GUI)
     find_package(Qt6 6.8 REQUIRED COMPONENTS
         Quick
         QuickControls2
+        Concurrent
     )
 
     qt_standard_project_setup(REQUIRES 6.8)
 
     qt_add_executable(BuildingDetectorStudio
         src/gui/main.cpp
+        src/gui/AnalysisController.h
+        src/gui/AnalysisController.cpp
     )
     set_source_files_properties(
         src/gui/Main.qml
@@ -136,7 +139,12 @@ if(BDS_BUILD_GUI)
     target_link_libraries(BuildingDetectorStudio PRIVATE
         Qt6::Quick
         Qt6::QuickControls2
+        Qt6::Concurrent
         bds_core
+    )
+
+    target_compile_definitions(
+        BuildingDetectorStudio PRIVATE QT_NO_KEYWORDS
     )
 
     bds_copy_torch_dlls(BuildingDetectorStudio)

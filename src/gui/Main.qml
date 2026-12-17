@@ -94,7 +94,7 @@ ApplicationWindow {
                 id:rec
                 radius:10
                 Layout.fillHeight:true
-                Layout.preferredWidth: 240
+                Layout.preferredWidth: 400
                 color:"#202228"
                 Column{
                     anchors.top:parent.top
@@ -102,40 +102,66 @@ ApplicationWindow {
                     anchors.right:parent.right
                     anchors.margins:16
                     spacing:6
-                    Rectangle{
-                        radius:10
-                        width:rec.width-32
-                        height:20
-                        color:'#1558B8'
-                        Text{
-                            text: "Анализ"
-                            color:"#F5F7FB"
-                            anchors.centerIn:parent
-                        }
+                    Text{
+                        text:"Анализ"
+                        color:"#F5F7FB"
+                        font.pixelSize:20
+                        font.bold:true
                     }
-                    Rectangle{
-                        radius:10
-                        width:rec.width-32
-                        height:20
-                        color:"#202228"
-                        Text{
-                            text: "Обучение"
-                            color:"#F5F7FB" 
-                            anchors.centerIn:parent
-                        }
-                        
+                    Text{
+                        text:"Модель"
+                        color:"#F5F7FB"
+                        font.pixelSize:20
+                        font.bold:true
                     }
-                    Rectangle{
-                        radius:10
-                        width:rec.width-32
-                        height:20
-                        color:"#202228"
-                        Text{
-                            text: "Датасет"
-                            color:"#F5F7FB"
-                            anchors.centerIn:parent
+                    ComboBox{
+                        id:modelSelector
+                        width: parent.width-32
+                        model:[
+                            "U-Net V1 - базовая",
+                            "U-Net V3 - улучшенная"
+                        ]
+                        currentIndex:controller.modelIndex
+                        enabled: !controller.busy
+
+                        onActivated:(index)=> {
+                            controller.modelIndex = index
                         }
+
                     }
+
+                    CheckBox {
+                        id: gpuSelector
+                        text: "Использовать GPU (CUDA)"
+                        checked: true
+                        enabled: !controller.busy
+                    }
+
+                    Button{
+                        text:controller.busy?"Анализ...":"Начать анализ"
+                        enabled: !controller.busy 
+                                  && photo.status === Image.Ready
+                                  && controller.modelAvailable
+                        onClicked: controller.analyze(
+                            photo.source,
+                            gpuSelector.checked
+                        );
+                    }
+
+                    Text{
+                        text:"найдено зданий: "+controller.buildingCount
+                        color:"#F5F7FB"
+                        font.pixelSize:16
+                        font.bold:true
+                    }
+                    Text{
+                        text:controller.status
+                        color:"#F5F7FB"
+                        font.pixelSize:16
+                        font.bold:true
+                    }
+
+                    
                 }
 
         }

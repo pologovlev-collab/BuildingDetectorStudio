@@ -25,6 +25,7 @@ add_library(bds_core STATIC
     src/ml/UNet.cpp
     src/ml/BuildingDataset.cpp
     src/ml/Metrics.cpp
+    src/ml/Augmentation.cpp
     src/ml/Trainer.cpp
 
     src/geometry/ContourExtractor.cpp
@@ -33,6 +34,7 @@ add_library(bds_core STATIC
     src/inference/Predictor.cpp
 
     src/analysis/BuildingAnalyzer.cpp
+    src/analysis/MaskPostprocessor.cpp
 )
 
 target_include_directories(bds_core PUBLIC
@@ -94,6 +96,14 @@ add_executable(bds_predict
 target_link_libraries(bds_predict PRIVATE bds_core)
 bds_copy_torch_dlls(bds_predict)
 
+
+add_executable(bds_evaluate
+    src/cli/evaluate.cpp
+)
+
+target_link_libraries(bds_evaluate PRIVATE bds_core)
+bds_copy_torch_dlls(bds_evaluate)
+
 if(BDS_BUILD_TRAINER)
     add_executable(bds_train 
         src/cli/train.cpp
@@ -112,12 +122,15 @@ if(BDS_BUILD_GUI)
     qt_standard_project_setup(REQUIRES 6.8)
 
     qt_add_executable(BuildingDetectorStudio
-        src/main.cpp
+        src/gui/main.cpp
     )
-
+    set_source_files_properties(
+        src/gui/Main.qml
+        PROPERTIES QT_RESOURCE_ALIAS Main.qml
+    )
     qt_add_qml_module(BuildingDetectorStudio
         URI ExampleUi
-        QML_FILES Main.qml
+        QML_FILES src/gui/Main.qml
     )
 
     target_link_libraries(BuildingDetectorStudio PRIVATE

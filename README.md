@@ -45,25 +45,19 @@ cmake --build --preset local-cpu --target BuildingDetectorStudio
 
 Пока GUI — просмотрщик изображений; интеграция анализа ещё не завершена.
 
-## 5. Обучение U-Net
+## 5. Обучение U-Net (CUDA)
 
-GPU:
+Актуальный Trainer использует подготовленный набор `data/prepared/{train,val,test}/{image,label}` и `manifest.csv`, `COMPLETE`. C++20, batch 8, Adam, 40 эпох, BCE + soft Dice, BatchNorm и аугментации. Текущий CLI требует CUDA. Не перезаписывать эксперимент и не менять базовые настройки при resume.
 
 ```bash
 cmake --preset local-cuda -DBDS_BUILD_TRAINER=ON
 cmake --build --preset local-cuda --target bds_train
-./build/cuda/Release/bds_train.exe
+./build/cuda/Release/bds_train.exe --output outputs/new_experiment
+# Для возобновления ранее начатого эксперимента:
+./build/cuda/Release/bds_train.exe --resume --adaptive --output outputs/mixed_v3_dice
 ```
 
-CPU:
-
-```bash
-cmake --preset local-cpu -DBDS_BUILD_TRAINER=ON
-cmake --build --preset local-cpu --target bds_train
-./build/qt/Release/bds_train.exe
-```
-
-Параметры находятся в `src/cli/train.cpp`. Каждый запуск обучает модель с нуля. Для каждого нового эксперимента меняй `output_dir`, чтобы не перезаписывать веса и метрики.
+Веса для inference: `outputs/mixed_v3_dice/unet_best.pt`, architecture `bn`. Полный checkpoint нужен только для восстановления обучения. См. [10.3D](docs/TRAINING_10_3D.md). Для оценки качества и актуального статуса см. [10.3H](docs/EVALUATION_10_3H.md) и [PROGRESS](docs/PROGRESS.md). На момент документационного коммита evaluator предоставлен отдельно в чате, требуется применить исходники и пройти локальные тесты.
 
 ## 6. Smoke-тесты
 

@@ -14,6 +14,7 @@ class Predictor {
             bool useBatchNorm = false
         );
         cv::Mat predictProbabilities(const cv::Mat& image,const InferenceConfig& config);
+        cv::Mat predictProbabilities(const cv::Mat& image,const InferenceConfig& config = InferenceConfig());
 
     private:
         cv::Mat predictTileWithTTA(

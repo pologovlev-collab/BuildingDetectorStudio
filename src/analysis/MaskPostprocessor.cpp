@@ -23,11 +23,15 @@ namespace
                 keep[label]=255;
             }
         }
-        for (int label = 1; label < numLabels; label++)
+        for (int y = 0; y < labels.rows; y++)
         {
-            if (keep[label] == 255)
+            for (int x = 0; x < labels.cols; x++)
             {
-                resultMask.setTo(255, labels == label);
+                int label = labels.at<int>(y, x);
+                if (keep[label])
+                {
+                    resultMask.at<unsigned char>(y, x) = keep[label];
+                }
             }
         }
         return resultMask;
@@ -76,6 +80,9 @@ cv::Mat postprocessMask(const cv::Mat &mask, const MorphologyConfig &config)
         (config.openingIterations > 5)||(config.closingIterations > 5)){
         throw std::invalid_argument("Iterations must be non-negative integers.");
     }
+    if (config.minComponentPixels < 0){
+        throw std::invalid_argument("minComponentPixels must be a non-negative integer.");
+    }
 
     cv::Mat result = mask.clone();
 
@@ -87,7 +94,7 @@ cv::Mat postprocessMask(const cv::Mat &mask, const MorphologyConfig &config)
         cv::Mat closingKernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(config.closingKernelSize, config.closingKernelSize));
         cv::morphologyEx(result, result, cv::MORPH_CLOSE, closingKernel, cv::Point(-1, -1), config.closingIterations);
     }
-    if (config.minComponentPixels >= 0){
+    if (config.minComponentPixels > 0){
         result = removeSmallComponents(result, config.minComponentPixels);
     }
 

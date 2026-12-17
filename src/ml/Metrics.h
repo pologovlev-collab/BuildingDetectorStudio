@@ -1,6 +1,7 @@
 #pragma once
 #include <torch/torch.h>
 #include <vector>
+#include <opencv2/core.hpp>
 struct SegmentationMetrics {
     int64_t tp=0;
     int64_t fp=0;

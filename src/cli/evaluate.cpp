@@ -51,36 +51,26 @@ namespace{
         if(name=="baseline"){
             config.stride=256;
             config.weightBlending=false;
-            config.scales={1.0};
-            config.useTTA=false;
+
         }
         else if(name=="overlap"){
-            config.stride=128;
+  
             config.weightBlending=false;
-            config.scales={1.0};
-            config.useTTA=false;
+
         }
         else if(name=="weighted"){
-            config.stride=128;
-            config.weightBlending=true;
-            config.scales={1.0};
-            config.useTTA=false;
+
         }
         else if(name=="tta"){
-            config.stride=128;
-            config.weightBlending=true;
-            config.scales={1.0};
+
             config.useTTA=true;
         }
         else if(name=="multiscale"){
-            config.stride=128;
-            config.weightBlending=true;
+ 
             config.scales={0.5, 1.0, 1.5};
-            config.useTTA=false;
+  
         }
         else if(name=="maximum"){
-            config.stride=128;
-            config.weightBlending=true;
             config.scales={0.5, 1.0, 1.5};
             config.useTTA=true;
         }
@@ -93,22 +83,17 @@ namespace{
         MorphologyConfig config;
         if(name=="raw"){
             config.enabled=false;
-            config.minComponentPixels=0;
+  
         }
         else if(name=="clean"){
             config.enabled=true;
-            config.openingKernelSize=3;
-            config.closingKernelSize=3;
-            config.openingIterations=1;
-            config.closingIterations=1;
-            config.minComponentPixels=0;
+
         }
         else if(name=="component"){
             config.enabled=true;
-            config.openingKernelSize=0;
-            config.closingKernelSize=0;
-            config.openingIterations=1;
-            config.closingIterations=1;
+
+            config.openingIterations=0;
+            config.closingIterations=0;
             config.minComponentPixels=20;
         }
         else{
@@ -116,115 +101,160 @@ namespace{
         }
         return config;
     }
-    struct Trail{
+    struct Trial{
         double threshold;
         std::string name;
         MorphologyConfig morphology;
 
         std::map<std::string, SegmentationMetrics> metrics;
     };
-    std::vector<Trail> generateTrails(const std::vector<double>& thresholds,
-        const std::vector<std::string>& profiles,
-        const std::vector<std::string>& modes,
-        int limit = -1){
-        std::vector<Trail> trails;
+    std::vector<Trial> generateTrials(const std::vector<double>& thresholds,
+        const std::vector<std::string>& modes){
+        std::vector<Trial> trials;
         for(double threshold:thresholds){
-            for(const auto& profile:profiles){
-                for(const auto& mode:modes){
-                    Trail trail;
-                    trail.threshold=threshold;
-                    trail.name=profile+"-"+mode;
-                    trail.morphology=makeMorphology(mode);
-                    trails.push_back(trail);
-                }
+            for(const auto& mode:modes){
+                Trial trial;
+                trial.threshold=threshold;
+                trial.name=mode;
+                trial.morphology=makeMorphology(mode);
+                trials.push_back(trial);
+                
             }
         }
-        if(limit >= 0 && trails.size() > static_cast<size_t>(limit)){
-            trails.resize(limit);
-        }
-        return trails;
+
+        return trials;
     }
 
 }
 
 
-
 int main(int argc, char* argv[]) {
-    if (argc !=3 && argc != 6) {
-        std::cerr << "Usage: bds_evaluate val limit profile"<<std::endl<<
-        "Usage: bds_evaluate test limit profile threshold morpholog" << std::endl;
+    if (argc != 4 && argc != 6) {
+        std::cerr
+            << "Usage: bds_evaluate val limit profile\n"
+            << "Usage: bds_evaluate test limit profile threshold morphology\n";
         return 1;
     }
-    try{
-        std::vector<double> thresholds={0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70};
-        std::vector<std::string> profiles={"baseline", "overlap", "weighted", "tta", "multiscale", "maximum"};
-        std::vector<std::string> modes={"raw", "clean", "component"};
-        std::vector<Trail> trails;
-        if (argc == 3) {
-            if (std::string(argv[1]) != "val") {
-                throw std::invalid_argument("First argument must be 'val' when using 3 arguments");
-            }
-            if((!std::isfinite(std::stoi(argv[2])) || std::stoi(argv[2]) <= 0)){
-                throw std::invalid_argument("Second argument must be a positive finite number when using 3 arguments");
-            }
-            trails=generateTrails(thresholds,profiles,modes,std::stoi(argv[2]));
+
+    try {
+        std::string split = argv[1];
+
+        if ((split == "val" && argc != 4) ||
+            (split == "test" && argc != 6) ||
+            (split != "val" && split != "test")) {
+            throw std::invalid_argument("Invalid arguments");
         }
-        if (argc == 6) {
-            if (std::string(argv[1]) != "test") {
-                throw std::invalid_argument("First argument must be 'test' when using 6 arguments");
-            }
-            if((!std::isfinite(std::stoi(argv[2])) || std::stoi(argv[2]) <= 0)){
-                throw std::invalid_argument("Second argument must be a positive finite number when using 6 arguments");
-            }
-            if(std::find(profiles.begin(), profiles.end(), argv[3]) == profiles.end()){
-                throw std::invalid_argument("Third argument must be one of the following: baseline, overlap, weighted, tta, multiscale, maximum");
-            }
-            if((!std::isfinite(std::stod(argv[4])) || std::stod(argv[4]) < 0.0 || std::stod(argv[4]) > 1.0)){
-                throw std::invalid_argument("Fourth argument must be a finite number between 0.0 and 1.0 when using 6 arguments");
-            }
-            if(std::find(modes.begin(), modes.end(), argv[5]) == modes.end()){
-                throw std::invalid_argument("Fifth argument must be one of the following: raw, clean, component");
-            }
-            trails=generateTrails({std::stod(argv[4])},{argv[3]},{argv[5]},std::stoi(argv[2]));
+
+        size_t pos;
+        int limit = std::stoi(argv[2], &pos);
+
+        if (pos != std::string(argv[2]).size() || limit < 0) {
+            throw std::invalid_argument("Invalid limit");
         }
-        Predictor predictor("outputs/mixed_v3_dice/unet_best.pt", true, true);
-        auto val = collectReady(fs::path("data/prepared") / "val");
-        for(auto trail : trails) {
-            InferenceConfig config = makeProfile(trail.name.substr(0, trail.name.find('-')));
-            MorphologyConfig morphology = makeMorphology(trail.name.substr(trail.name.find('-') + 1));
-            for (const auto& sample : val) {
-                cv::Mat image = cv::imread(sample.image_path, cv::IMREAD_COLOR);
-                cv::Mat mask = cv::imread(sample.mask_path, cv::IMREAD_GRAYSCALE);
-                if (image.empty() || mask.empty()) {
-                    throw std::runtime_error("Failed to load image or mask for sample: " + sample.image_path);
+
+        std::string profile = argv[3];
+
+        InferenceConfig config = makeProfile(profile);
+        std::vector<double> thresholds = {
+            0.30, 0.35, 0.40, 0.45, 0.50,
+            0.55, 0.60, 0.65, 0.70
+        };
+
+        std::vector<std::string> modes = {
+            "raw", "clean", "component"
+        };
+
+        if (split == "test") {
+            double threshold = std::stod(argv[4], &pos);
+
+            if (pos != std::string(argv[4]).size() ||
+                !std::isfinite(threshold) ||
+                threshold < 0.0 || threshold > 1.0) {
+                throw std::invalid_argument("Invalid threshold");
+            }
+
+            thresholds = {threshold};
+            modes = {argv[5]};
+        }
+
+        auto trials = generateTrials(thresholds, modes);
+
+        if (!fs::is_regular_file("data/prepared/COMPLETE")) {
+            throw std::runtime_error("Dataset preparation is incomplete");
+        }
+
+        auto samples = collectReady(
+            fs::path("data/prepared") / split
+        );
+
+        auto groups = groupBySource(samples, limit);
+
+        Predictor predictor("outputs/mixed_v3_dice/unet_best.pt",true,true);
+        
+        for (const auto& [source, group] : groups) {
+            std::cerr << "Evaluating " << source
+                      << ": " << group.size() << " images\n";
+
+            for (const auto& sample : group) {
+                cv::Mat image = cv::imread(
+                    sample.image_path, cv::IMREAD_COLOR
+                );
+
+                cv::Mat target = cv::imread(
+                    sample.mask_path, cv::IMREAD_UNCHANGED
+                );
+
+                if (image.empty() || target.empty()) {
+                    throw std::runtime_error(
+                        "Cannot load sample: " + sample.image_path
+                    );
                 }
-                cv::Mat probabilities = predictor.predictProbabilities(image, config);
-                cv::Mat binaryMask = createBinaryMask(probabilities, trail.threshold, morphology);
-                SegmentationMetrics metrics = calculateMaskMetrics(mask, binaryMask);
-                trail.metrics[sample.image_path] = metrics;
+
+                cv::Mat probabilities =
+                    predictor.predictProbabilities(image, config);
+
+                for (auto& trial : trials) {
+                    cv::Mat mask = createBinaryMask(
+                        probabilities,
+                        trial.threshold,
+                        trial.morphology
+                    );
+
+                    auto metrics = calculateMaskMetrics(target, mask);
+
+                    trial.metrics[source] += metrics;
+                    trial.metrics["ALL"] += metrics;
+                }
             }
-            double totalIoU = 0.0;
-            double totalDice = 0.0;
-            double totalPrecision = 0.0;
-            double totalRecall = 0.0;
-            int count = 0;
-            for (const auto& [path, metrics] : trail.metrics) {
-                totalIoU += calculateIoU(metrics);
-                totalDice += calculateDice(metrics);
-                totalPrecision += calculatePrecision(metrics);
-                totalRecall += calculateRecall(metrics);
-                count++;
+
+            std::cerr << source << " completed\n";
+        }
+
+        std::cout<< "profile,split,source,threshold,morphology,"
+            << "tp,fp,fn,precision,recall,dice,iou\n";
+
+        for (const auto& trial : trials) {
+            for (const auto& [source, metrics] : trial.metrics) {
+                std::cout
+                    << profile << ','
+                    << split << ','
+                    << source << ','
+                    << trial.threshold << ','
+                    << trial.name << ','
+                    << metrics.tp << ','
+                    << metrics.fp << ','
+                    << metrics.fn << ','
+                    << calculatePrecision(metrics) << ','
+                    << calculateRecall(metrics) << ','
+                    << calculateDice(metrics) << ','
+                    << calculateIoU(metrics) << '\n';
             }
-            std::cout << "Trail: " << trail.name << ", Threshold: " << trail.threshold << "\n";
-            std::cout << "Average IoU: " << (totalIoU / count) << "\n";
-            std::cout << "Average Dice: " << (totalDice / count) << "\n";
-            std::cout << "Average Precision: " << (totalPrecision / count) << "\n";
-            std::cout << "Average Recall: " << (totalRecall / count) << "\n";
         }
     }
     catch (const std::exception& e) {
-            std::cerr << "ERROR: " << e.what() << std::endl;
-            return 1;
+        std::cerr << "ERROR: " << e.what() << '\n';
+        return 1;
     }
+
     return 0;
 }

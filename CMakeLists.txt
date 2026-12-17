@@ -122,12 +122,15 @@ if(BDS_BUILD_GUI)
     qt_standard_project_setup(REQUIRES 6.8)
 
     qt_add_executable(BuildingDetectorStudio
-        src/main.cpp
+        src/gui/main.cpp
     )
-
+    set_source_files_properties(
+        src/gui/Main.qml
+        PROPERTIES QT_RESOURCE_ALIAS Main.qml
+    )
     qt_add_qml_module(BuildingDetectorStudio
         URI ExampleUi
-        QML_FILES Main.qml
+        QML_FILES src/gui/Main.qml
     )
 
     target_link_libraries(BuildingDetectorStudio PRIVATE

@@ -23,7 +23,7 @@ class Predictor {
         BDSUnet model_;
         cv::Mat predictSingleScale(
             const cv::Mat& image,
-            const InferenceConfig& config = InferenceConfig()
+            const InferenceConfig& config 
         );
         cv::Mat predictTile(const cv::Mat& tile);
 };

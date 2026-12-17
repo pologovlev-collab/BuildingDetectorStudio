@@ -50,7 +50,7 @@ double calculateRecall(const SegmentationMetrics& metrics){
     return static_cast<double>(metrics.tp)/(metrics.tp+metrics.fn);
 }
 
-SegmentationMetrics calculateMaskMetrics(const cv::Mat target,const cv::Mat prediction){
+SegmentationMetrics calculateMaskMetrics(const cv::Mat& target,const cv::Mat& prediction){
     if (target.size()!=prediction.size()){
         throw std::runtime_error("Target and prediction masks must have the same size.");
     }
@@ -58,19 +58,11 @@ SegmentationMetrics calculateMaskMetrics(const cv::Mat target,const cv::Mat pred
     validMask(prediction);
     SegmentationMetrics metrics;
     
-    double TP,FP,FN;
-    cv::Mat tp,fp,fn; 
-    cv::bitwise_and(target,prediction,tp);
-    TP=countNonZero(tp);
-    cv::bitwise_and(target,~prediction,fp);
-    FP=countNonZero(fp);
-    cv::bitwise_and(~target,prediction,fn);
-    FN=countNonZero(fn);
-
-    metrics.tp=TP;
-    metrics.fp=FP;
-    metrics.fn=FN;
-
+    cv::Mat intersection;
+    cv::bitwise_and(target,prediction,intersection);
+    metrics.tp=cv::countNonZero(intersection);
+    metrics.fp=cv::countNonZero(prediction)-metrics.tp;
+    metrics.fn=cv::countNonZero(target)-metrics.tp;
     return metrics;
 }
 

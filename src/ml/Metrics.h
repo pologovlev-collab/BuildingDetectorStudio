@@ -31,6 +31,6 @@ double calculateRecall(
 );
 
 SegmentationMetrics calculateMaskMetrics(
-    const cv::Mat target,
-    const cv::Mat prediction
+    const cv::Mat& target,
+    const cv::Mat& prediction
 );

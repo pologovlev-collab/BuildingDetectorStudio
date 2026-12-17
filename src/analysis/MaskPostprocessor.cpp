@@ -1,9 +1,8 @@
-#pragma once
-
 #include "MaskPostprocessor.h"
 #include <opencv2/imgproc.hpp>
 #include <stdexcept>
-#include "BuildingAnalyzer.h"
+#include<cmath>
+#include<vector>
 
 namespace
 {
@@ -13,12 +12,20 @@ namespace
     {
         cv::Mat labels, stats, centroids;
         int numLabels = cv::connectedComponentsWithStats(mask, labels, stats, centroids, 8, CV_32S);
+        std::vector<unsigned char> keep(numLabels, 0);
 
         cv::Mat resultMask = cv::Mat::zeros(mask.size(), mask.type());
         for (int label = 1; label < numLabels; label++)
         {
             int area = stats.at<int>(label, cv::CC_STAT_AREA);
             if (area >= minPixels)
+            {
+                keep[label]=255;
+            }
+        }
+        for (int label = 1; label < numLabels; label++)
+        {
+            if (keep[label] == 255)
             {
                 resultMask.setTo(255, labels == label);
             }
@@ -53,6 +60,8 @@ void validMask(const cv::Mat &mask)
 
 cv::Mat postprocessMask(const cv::Mat &mask, const MorphologyConfig &config)
 {
+    validMask(mask);
+
     if (!config.enabled){
         return mask.clone();
     }
@@ -67,7 +76,6 @@ cv::Mat postprocessMask(const cv::Mat &mask, const MorphologyConfig &config)
         (config.openingIterations > 5)||(config.closingIterations > 5)){
         throw std::invalid_argument("Iterations must be non-negative integers.");
     }
-    validMask(mask);
 
     cv::Mat result = mask.clone();
 
@@ -79,7 +87,7 @@ cv::Mat postprocessMask(const cv::Mat &mask, const MorphologyConfig &config)
         cv::Mat closingKernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(config.closingKernelSize, config.closingKernelSize));
         cv::morphologyEx(result, result, cv::MORPH_CLOSE, closingKernel, cv::Point(-1, -1), config.closingIterations);
     }
-    if (config.minComponentPixels > 0){
+    if (config.minComponentPixels >= 0){
         result = removeSmallComponents(result, config.minComponentPixels);
     }
 
@@ -96,6 +104,9 @@ cv::Mat createBinaryMask(const cv::Mat &probabilities, double threshold,const Mo
     }
     if (probabilities.empty() || probabilities.type() != CV_32FC1) {
         throw std::invalid_argument("Probabilities must be a non-empty single-channel 32-bit float image.");
+    }
+    if (!cv::checkRange(probabilities, true, nullptr, -0.000001, 1.000001)) {
+        throw std::invalid_argument("Invalid probabilities");
     }
 
     cv::Mat result;

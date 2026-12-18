@@ -103,24 +103,20 @@ void AnalysisController::analyze(const QUrl &imageUrl, bool useCuda,int profile,
         AnalysisConfig config;
         config.threshold = threshold;
         config.minArea = minArea;
-        config.morphology.enabled = cleanMask;
+        config.morphology.enabled = clearMask;
         if(profile==0){
             config.inference.stride = 256;
             config.inference.weightBlending = false;
-            config.morphology.enabled = true;
         }
         else if(profile==1){
             config.inference.stride = 128;
             config.inference.weightBlending = true;
             config.inference.useTTA = true;
-            config.morphology.enabled = true;
-  
         }
         else{
 
             config.inference.stride = 128;
             config.inference.weightBlending = true;
-            config.morphology.enabled = true;
             config.inference.useTTA = true;
 
             config.morphology.openingIterations = 0;

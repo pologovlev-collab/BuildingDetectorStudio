@@ -3,56 +3,58 @@ import QtQuick.Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
 ApplicationWindow {
+    id: window
+
+    readonly property color backgroundColor: "#0D1117"
+    readonly property color panelColor: "#161B22"
+    readonly property color accentColor: "#2563EB"
+    readonly property color textColor: "#F0F6FC"
+    readonly property color secondaryColor: "#8B949E"
+
+    readonly property int sidebarWidth: 340
+    readonly property int panelPadding: 18
+    readonly property int elementSpacing: 10
+    readonly property int titleFontSize: 20
+    readonly property int labelFontSize: 14
+    readonly property int secondaryFontSize: 13
+    readonly property int cornerRadius: 8
+    readonly property int buttonHeight: 44
+
+    property string analysisStatus: "Ожидание анализа"
+    property int imageWidth: 0
+    property int imageHeight: 0
+
     width:1200
     height:800
     visible:true
     title: "BuildingDetector Studio"
-    color:'#181616'
+    color:window.backgroundColor
     header: ToolBar{
         background:Rectangle{
-            color:"#172232"
+            color:window.backgroundColor
         }
 
         RowLayout{
-            anchors.leftMargin:20
-            anchors.rightMargin:20
+            anchors.leftMargin:window.panelPadding
+            anchors.rightMargin:window.panelPadding
             anchors.fill:parent
-            spacing:12
+            spacing:window.elementSpacing
             Text{
                 text:"BuildingDetector Studio"
-                color: '#F5F7FB'
+                color: window.textColor
+                size: window.titleFontSize
             }
             Item{
                 Layout.fillWidth:true
             }
-            Text {
-            text: Math.round(viewer.zoom * 100) + "%"
-            color: "#F5F7FB"
-            }
-            Button {
-                id: vpisbatt
-                text: "Вписать"
-                background:Rectangle{
-                    color:'#1558B8'
-                    radius:10
-                }
-                onClicked: viewer.resetView()
-                    contentItem:Text{
-                    text:vpisbatt.text
-                    color:"white"
-                    font.pixelSize:15
-                    font.bold:true
-                    horizontalAlignment:Text.AlignHCenter
-                    verticalAlignment:Text.AlignVCenter
-                }
-            }
+
             Button{
                 id:exBatt
                 text:"Открыть"
                 enabled: !controller.busy
                 background:Rectangle{
-                    color:'#1558B8'
-                    radius:10
+                    color:window.accentColor
+                    radius:window.cornerRadius
                 }
                 onClicked:{
                     picker.open()
@@ -60,7 +62,7 @@ ApplicationWindow {
                 contentItem:Text{
                     text:exBatt.text
                     color:"white"
-                    font.pixelSize:15
+                    font.pixelSize:window.titleFontSize
                     font.bold:true
                     horizontalAlignment:Text.AlignHCenter
                     verticalAlignment:Text.AlignVCenter
@@ -71,18 +73,37 @@ ApplicationWindow {
                 enabled: !controller.busy
                 text:"Закрыть"
                 background:Rectangle{
-                    color:'#1558B8'
-                    radius:10
+                    color:window.accentColor
+                    radius:window.cornerRadius
                 }
                 onClicked:{
                     photo.source=""
-                    viewer.resetView()
                     controller.clearResults()
                 }
                 contentItem:Text{
                     text:clouseButt.text
                     color:"white"
-                    font.pixelSize:15
+                    font.pixelSize:window.titleFontSize
+                    font.bold:true
+                    horizontalAlignment:Text.AlignHCenter
+                    verticalAlignment:Text.AlignVCenter
+                }
+            }
+            Button{
+                id:downloadButt
+                text:"Скачать"
+                enabled: !controller.busy
+                background:Rectangle{
+                    color:window.accentColor
+                    radius:window.cornerRadius
+                }
+                onClicked:{
+                    
+                }
+                contentItem:Text{
+                    text:exBatt.text
+                    color:"white"
+                    font.pixelSize:window.titleFontSize
                     font.bold:true
                     horizontalAlignment:Text.AlignHCenter
                     verticalAlignment:Text.AlignVCenter
@@ -95,31 +116,31 @@ ApplicationWindow {
         anchors.fill:parent
             Rectangle{
                 id:rec
-                radius:10
+                radius:window.cornerRadius
                 Layout.fillHeight:true
-                Layout.preferredWidth: 400
-                color:"#202228"
+                Layout.preferredWidth: window.sidebarWidth
+                color:window.panelColor
                 Column{
                     anchors.top:parent.top
                     anchors.left:parent.left
                     anchors.right:parent.right
-                    anchors.margins:16
-                    spacing:6
+                    anchors.margins:window.panelPadding
+                    spacing:window.elementSpacing
                     Text{
-                        text:"Анализ"
-                        color:"#F5F7FB"
-                        font.pixelSize:20
+                        text:"Параметры анализа"
+                        color:window.textColor
+                        font.pixelSize:window.labelFontSize
                         font.bold:true
                     }
                     Text{
                         text:"Модель"
-                        color:"#F5F7FB"
-                        font.pixelSize:20
+                        color:window.textColor
+                        font.pixelSize:window.labelFontSize
                         font.bold:true
                     }
                     ComboBox{
                         id:modelSelector
-                        width: parent.width-32
+                        width: parent.width
                         model:[
                             "U-Net V1 - базовая",
                             "U-Net V3 - улучшенная"
@@ -133,18 +154,9 @@ ApplicationWindow {
 
                     }
 
-                    CheckBox {
-                        id: gpuSelector
-                        text: "Использовать GPU (CUDA)"
-                        color:"#F5F7FB"
-                        font.pixelSize:16
-                        checked: true
-                        enabled: !controller.busy
-                    }
-
                     ComboBox{
                         id:profileSelector
-                        width: parent.width-32
+                        width: parent.width
                         model:[
                             "Быстрый",
                             "Точный - TTA",
@@ -158,7 +170,9 @@ ApplicationWindow {
                         }
 
                     }
-
+                    Text{
+                        text: "Порог вероятности: " + thresholdSlider.value.toFixed(2)
+                    }
                     Slider{
                         id:thresholdSlider
                         from:0.0
@@ -166,9 +180,11 @@ ApplicationWindow {
                         stepSize:0.05
                         value:controller.threshold
                         enabled: !controller.busy
-                        onValueChanged: controller.threshold = value
+                        
                     }
-
+                    Text{
+                        text: "Минимальная площадь: " + Math.round(minAreaSlider.value) + " px²"
+                    }
                     Slider{
                         id:minAreaSlider
                         from:0
@@ -176,22 +192,24 @@ ApplicationWindow {
                         stepSize:1
                         value:controller.minArea
                         enabled: !controller.busy
-                        onValueChanged: controller.minArea = value
+                       
+                    }
+
+                    CheckBox {
+                        id: gpuSelector
+                        text: "Использовать GPU (CUDA)"
+                        palette.windowText: window.textColor
+                        font.pixelSize:window.labelFontSize
+                        checked: true
+                        enabled: !controller.busy
                     }
 
                     CheckBox {
                         id:clearMaskSelector
-                        text: "Очистить маску"
-                        color:"#F5F7FB"
-                        font.pixelSize:16
+                        text: "Очистить маску от шумов"
+                        font.pixelSize:window.labelFontSize
                         checked: true
                         enabled: !controller.busy
-                    }
-                    Text{
-                        text:"При включении используеться стандартная морфологическая очистка"
-                        color:"#F5F7FB"
-                        font.pixelSize:16
-                        font.bold:true
                     }
 
                     Button{
@@ -199,23 +217,70 @@ ApplicationWindow {
                         enabled: !controller.busy 
                                   && photo.status === Image.Ready
                                   && controller.modelAvailable
-                        onClicked: controller.analyze(
+                        onClicked: {
+                            controller.analyze(
                             photo.source,
-                            gpuSelector.checked
-                        );
+                            gpuSelector.checked,
+                            profileSelector.currentIndex,
+                            thresholdSlider.value,
+                            minAreaSlider.value,
+                            clearMaskSelector.checked);
+                            window.analysisStatus = "Анализ завершён"
+                        }
                     }
 
                     Text{
                         text:"найдено зданий: "+controller.buildingCount
-                        color:"#F5F7FB"
-                        font.pixelSize:16
+                        palette.windowText: window.textColor
+                        font.pixelSize:window.labelFontSize
                         font.bold:true
                     }
                     Text{
                         text:controller.status
-                        color:"#F5F7FB"
-                        font.pixelSize:16
+                        palette.windowText: window.textColor
+                        font.pixelSize:window.labelFontSize
                         font.bold:true
+                    }
+                    Column{
+                        property var building: controller.selectedBuilding
+                        visible: building.id!==undefined
+                        spacing:window.elementSpacing
+                        Text{
+                            text:"Выбрано здание: "+building.id
+                            palette.windowText: window.textColor
+                            font.pixelSize:window.labelFontSize
+                            font.bold:true
+                        }
+                        Text{
+                            text:"Площадь: "+Math.round(building.area)+" px²"
+                            palette.windowText: window.textColor
+                            font.pixelSize:window.labelFontSize
+                            font.bold:true
+                        }
+                        Text{
+                            text:"Периметр: "+Math.round(building.perimeter)+" px"
+                            palette.windowText: window.textColor
+                            font.pixelSize:window.labelFontSize
+                            font.bold:true
+                        }
+                        Text{
+                            text:"компактность: "+building.compactness.toFixed(2)
+                            palette.windowText: window.textColor
+                            font.pixelSize:window.labelFontSize
+                            font.bold:true
+                        }
+                        Text{
+                            text:"коэф. вытянутости: "+building.solidity.toFixed(2)
+                            palette.windowText: window.textColor
+                            font.pixelSize:window.labelFontSize
+                            font.bold:true
+                        }
+                        Text{
+                            text:"Соотношение сторон: "+building.aspectRatio.toFixed(2)
+                            palette.windowText: window.textColor
+                            font.pixelSize:window.labelFontSize
+                            font.bold:true
+                        }
                     }
 
                     
@@ -226,9 +291,9 @@ ApplicationWindow {
             id:workspace
             Layout.fillHeight:true
             Layout.fillWidth:true
-            radius:10
+            radius:window.cornerRadius
             clip:true
-            color:"#0E1724"
+            color:window.panelColor
 
             FileDialog{
                 id:picker
@@ -237,7 +302,7 @@ ApplicationWindow {
                 nameFilters:["картинки (*.png *.jpg *.jpeg)"]
 
                 onAccepted:{
-                    viewer.resetView()
+                    
                     photo.source=selectedFile
                 }
             }
@@ -246,79 +311,15 @@ ApplicationWindow {
                 id: viewer
                 anchors.fill: parent
                 clip: true
-
-                property real zoom: 1.0
-
-                // Коэффициент вписывания фотографии
                 readonly property real fitScale:
                     photo.sourceSize.width > 0 && photo.sourceSize.height > 0
-                    ? Math.min(
-                        width / photo.sourceSize.width,
-                        height / photo.sourceSize.height
-                    )
-                    : 1.0
+                    ? Math.min(width / photo.sourceSize.width,height / photo.sourceSize.height): 1.0
 
-                // Поля фотографии при масштабе 100%
-                readonly property real marginX:
-                    Math.max(0, (width - photo.sourceSize.width * fitScale) / 2)
-
-                readonly property real marginY:
-                    Math.max(0, (height - photo.sourceSize.height * fitScale) / 2)
-
-                function resetView() {
-                    zoom = 1.0
-                    photo.x = (width - photo.width) / 2
-                    photo.y = (height - photo.height) / 2
-                }
-
-                // Масштабирование относительно курсора
-                function zoomAt(mouseX, mouseY, factor) {
-                    if (photo.status !== Image.Ready ||
-                        photo.width <= 0 || photo.height <= 0) {
-                        return
-                    }
-
-                    // Координаты точки на фотографии
-                    const u = (mouseX - photo.x) / photo.width
-                    const v = (mouseY - photo.y) / photo.height
-
-                    if (u < 0 || u > 1 || v < 0 || v > 1) {
-                        return
-                    }
-
-                    const newZoom = Math.max(
-                        1.0,
-                        Math.min(5.0, zoom * factor)
-                    )
-
-                    if (newZoom === zoom) {
-                        return
-                    }
-
-                    const ratio = newZoom / zoom
-
-                    // Вычисляем положение ДО изменения масштаба
-                    const newX = mouseX - (mouseX - photo.x) * ratio
-                    const newY = mouseY - (mouseY - photo.y) * ratio
-
-                    zoom = newZoom
-                    photo.x = newX
-                    photo.y = newY
-                }
-
-                // При изменении размеров окна снова вписываем фото
-                onWidthChanged: {
-                    if (photo.status === Image.Ready) resetView()
-                }
-
-                onHeightChanged: {
-                    if (photo.status === Image.Ready) resetView()
-                }
                 ComboBox{
                     id:overlaySelector
                     anchors.bottom: parent.bottom
                     anchors.right: parent.right
-                    anchors.margins: 16
+                    anchors.margins: window.panelPadding
                     model:[
                         "Оригинал",
                         "Результат",
@@ -338,72 +339,63 @@ ApplicationWindow {
                     asynchronous: true
                     fillMode: Image.PreserveAspectFit
 
-                    width: sourceSize.width * viewer.fitScale * viewer.zoom
-                    height: sourceSize.height * viewer.fitScale * viewer.zoom
+                    anchors.centerIn: parent
+                    width: sourceSize.width * viewer.fitScale 
+                    height: sourceSize.height * viewer.fitScale 
 
-                    onStatusChanged: {
-                        if (status === Image.Ready) {
-                            Qt.callLater(() => viewer.resetView())
-                        }
-                    }
-                    onWidthChanged: {
-                        if (status === Image.Ready && viewer.zoom === 1.0) {
-                                Qt.callLater(() => viewer.resetView())
-                        }
-                    }
-
-                    onHeightChanged: {
-                        if (status === Image.Ready && viewer.zoom === 1.0) {
-                            Qt.callLater(() => viewer.resetView())
-                        }
-                    }
                     Image {
                         id: overlay
                         anchors.fill: parent
-                        caches: false
+                        cache: false
                         asynchronous: true
-                        source: ""
-                        if (controller.overlayIndex === 0) {
-                            source = ""
-                        } else if (controller.overlayIndex === 1) {
-                            source = controller.overlayUrl
-                        } else if (controller.overlayIndex === 2) {
-                            source = controller.maskUrl
+                        source: {
+                            if (!controller.hasResults) return ""
+                            if (overlaySelector.currentIndex === 1)
+                                return controller.overlayUrl
+                            if (overlaySelector.currentIndex === 2)
+                                return controller.maskUrl
+                            return ""
+                        }
+                    }
+
+                    Canvas{
+                        id:canvas
+                        anchors.fill: parent
+                        visible: controller.hasResults && !controller.busy
+                        property var points: controller.selectedPolygon
+
+                        onPaint: {
+                            var ctx = getContext("2d")
+                            ctx.clearRect(0, 0, width, height)
+                            ctx.lineWidth = 3
+                            ctx.strokeStyle = "#22D3EE"
+                            for(var i=0; i<points.length; ++i){
+                                var building = points[i]
+                                if(building.polygon.length < 2) continue
+                                ctx.beginPath()
+                                var firstPoint = building.polygon[0]
+                                ctx.moveTo(firstPoint.x * photo.width, firstPoint.y * photo.height)
+                                for(var j=1; j<building.polygon.length; ++j){
+                                    var point = building.polygon[j]
+                                    ctx.lineTo(point.x * photo.width, point.y * photo.height)
+                                }
+                                ctx.closePath()
+                                ctx.stroke()
+                            }
+                        }
+                    }
+
+                    MouseArea{
+                        anchors.fill: parent
+                        enabled: controller.hasResults && !controller.busy
+                        onClicked: {
+                            var u = mouse.x / photo.width
+                            var v = mouse.y / photo.height
+                            controller.selectBuilding(u, v)
                         }
                     }
                 }
 
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: photo.status === Image.Ready
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton
-
-                    cursorShape: viewer.zoom > 1.0
-                        ? (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor)
-                        : Qt.ArrowCursor
-
-                    // Перетаскивание только после увеличения
-                    drag.target: viewer.zoom > 1.0 ? photo : null
-                    drag.axis: Drag.XAndYAxis
-
-                    // Ограничения для ручного перетаскивания
-                    drag.minimumX: viewer.width - photo.width - viewer.marginX
-                    drag.maximumX: viewer.marginX
-
-                    drag.minimumY: viewer.height - photo.height - viewer.marginY
-                    drag.maximumY: viewer.marginY
-
-                    onWheel: (wheel) => {
-                        if (wheel.angleDelta.y > 0) {
-                            viewer.zoomAt(wheel.x, wheel.y, 1.15)
-                        } else if (wheel.angleDelta.y < 0) {
-                            viewer.zoomAt(wheel.x, wheel.y, 1 / 1.15)
-                        }
-
-                        wheel.accepted = true
-                    }
-                }
             }
 
             Button{
@@ -415,8 +407,8 @@ ApplicationWindow {
                 implicitHeight:48
 
                 background:Rectangle{
-                    radius:8
-                    color:"#000"
+                    radius:window.cornerRadius
+                    color:window.panelColor
                 }
                 onClicked:picker.open()
             }
@@ -436,4 +428,32 @@ ApplicationWindow {
         }
     }
 
+    footer:ToolBar{
+
+        height:window.buttonHeight
+        background:Rectangle{
+            color:window.panelColor
+        }
+
+        RowLayout{
+            anchors.fill: parent
+            anchors.leftMargin:window.panelPadding
+            anchors.rightMargin:window.panelPadding
+
+            Label{
+                text:window.analysisStatus
+                color:window.textColor
+                font.pixelSize:window.labelFontSize
+            }
+            Item{
+                Layout.fillWidth:true
+            }
+            Label{
+                text:window.imageWidth+" x "+window.imageHeight
+                color:window.secondaryColor
+                font.pixelSize:window.secondaryFontSize
+            }
+        }
+
+    }
 }

@@ -6,6 +6,7 @@
 #include <QFutureWatcher>
 #include<QVariantList>
 #include<QVariantMap>
+#include<QTemporaryDir>
 #include "BuildingAnalyzer.h"
 
 class AnalysisController : public QObject
@@ -78,15 +79,15 @@ public:
     QUrl overlayUrl() const;
     QUrl maskUrl() const;
     bool hasResults() const;
-    int resultVersion() const;
 
-    QTemporaryDir temporaryDir() const;
+
+
 
     QVariantMap selectedBuilding() const;
     QVariantList selectedPolygon() const;
 
     Q_INVOKABLE void selectBuilding(double u, double v);
-    Q_INVOKABLE void analyze(const QUrl &imageUrl, bool useCuda,int profile,double threshold,double minArea,bool clearMaslk);
+    Q_INVOKABLE void analyze(const QUrl &imageUrl, bool useCuda,int profile,double threshold,double minArea,bool clearMask);
     Q_INVOKABLE void clearResults();
 
     Q_SIGNAL void modelChanged();

@@ -3,6 +3,9 @@
 #include <QtConcurrent/QtConcurrentRun>
 #include <opencv2/imgcodecs.hpp>
 #include "Predictor.h"
+#include <opencv2/imgproc.hpp>
+#include <stdexcept>
+#include <QPointF>
 
 AnalysisController::AnalysisController(QObject *parent)
     : QObject(parent) {
@@ -18,9 +21,6 @@ AnalysisController::AnalysisController(QObject *parent)
                     status_="Ошибка: Не удалось опубликовать результаты";
                     maskUrl_ = QUrl();
                     overlayUrl_ = QUrl();
-                }
-                else{
-                    status_="Результаты опубликованы";
                 }
                 status_="Анализ завершен";
             }
@@ -75,12 +75,13 @@ void AnalysisController::clearResults(){
         overlayUrl_ = QUrl();
         maskUrl_ = QUrl();
         selectedIndex_ = -1;
+        Q_EMIT selectionChanged();
         status_ = "Готов к работе";
         Q_EMIT stateChanged();
     }
 }
 
-void AnalysisController::analyze(const QUrl &imageUrl, bool useCuda,int profile,double threshold=0.45,double minArea,bool clearMaslk){
+void AnalysisController::analyze(const QUrl &imageUrl, bool useCuda,int profile,double threshold,double minArea,bool clearMask){
     if (busy_ == false){
 
         QString imagePath = imageUrl.toLocalFile();
@@ -100,27 +101,23 @@ void AnalysisController::analyze(const QUrl &imageUrl, bool useCuda,int profile,
         bool batchNorm = useBatchNorm();
 
         AnalysisConfig config;
-        if(profile==1){
-            config.threshold = threshold;
+        config.threshold = threshold;
+        config.minArea = minArea;
+        config.morphology.enabled = cleanMask;
+        if(profile==0){
             config.inference.stride = 256;
             config.inference.weightBlending = false;
             config.morphology.enabled = true;
-            config.minArea = minArea;
         }
-        else if(profile==2){
-            config.threshold = threshold;
+        else if(profile==1){
             config.inference.stride = 128;
             config.inference.weightBlending = true;
             config.inference.useTTA = true;
             config.morphology.enabled = true;
-            config.minArea = minArea;
+  
         }
         else{
-            if(threshold ==0.45){
-                threshold = 0.35;
-            }
-            config.threshold = threshold;
-            config.minArea = minArea;
+
             config.inference.stride = 128;
             config.inference.weightBlending = true;
             config.morphology.enabled = true;
@@ -158,16 +155,11 @@ void AnalysisController::analyze(const QUrl &imageUrl, bool useCuda,int profile,
     }
 }
 AnalysisController::~AnalysisController(){
-    watcher_.cancel();
     watcher_.waitForFinished();
 }
 
 QUrl AnalysisController::overlayUrl() const{
     return overlayUrl_;
-}
-
-QUrl AnalysisController::maskUrl() const{
-    return maskUrl_;
 }
 
 QUrl AnalysisController::maskUrl() const{
@@ -181,14 +173,6 @@ bool AnalysisController::hasResults() const{
     return resultVersion_ > 0;
 }
 
-int AnalysisController::resultVersion() const{
-    return resultVersion_;
-}
-
-QTemporaryDir AnalysisController::temporaryDir() const{
-    return temporaryDir_;
-}
-
 bool AnalysisController::publishImage(){
     if(original_.empty() || result_.overlay.empty() || result_.mask.empty()){
         return false;
@@ -198,40 +182,51 @@ bool AnalysisController::publishImage(){
     }
     resultVersion_++;
 
-    Qstring overlay_name = QString("overlay_%1.png").arg(resultVersion_);
-    Qstring mask_name = QString("mask_%1.png").arg(resultVersion_);
+    QString overlay_name = QString("overlay_%1.png").arg(resultVersion_);
+    QString mask_name = QString("mask_%1.png").arg(resultVersion_);
 
-    QString overlay_path = temporaryDir_.path() + "/" + overlay_name;
-    QString mask_path = temporaryDir_.path() + "/" + mask_name;
-
-    cv::imwrite(overlay_path.toStdString(), result_.overlay);
-    cv::imwrite(mask_path.toStdString(), result_.mask);
+    QString overlay_path = temporaryDir_.filePath(overlay_name);
+    QString mask_path = temporaryDir_.filePath(mask_name);
+    try{
+        bool overlay_written = cv::imwrite(overlay_path.toStdString(), result_.overlay);
+        bool mask_written = cv::imwrite(mask_path.toStdString(), result_.mask);
+        if(!overlay_written || !mask_written){
+            throw std::runtime_error("Ошибка при сохранении изображений");
+        }
+    }
+    catch(const std::exception& e){
+        status_ = QString("Ошибка при сохранении изображений: %1").arg(e.what());
+        return false;
+    }
 
     overlayUrl_ = QUrl::fromLocalFile(overlay_path);
     maskUrl_ = QUrl::fromLocalFile(mask_path);
-
-    Q_EMIT stateChanged();
     return true;
 }
 
 void AnalysisController::selectBuilding(double u, double v){
+    selectedIndex_ = -1;
     if(result_.buildings.empty()){
-        selectedIndex_ = -1;
+        Q_EMIT selectionChanged();
+        return;
+    }
+    if(original_.empty()){
         Q_EMIT selectionChanged();
         return;
     }
     if(u < 0.0 || u > 1.0 || v < 0.0 || v > 1.0){
-        selectedIndex_ = -1;
         Q_EMIT selectionChanged();
         return;
     }
-    selectedIndex_ = -1;
+    if(busy_){
+        Q_EMIT selectionChanged();
+        return;
+    }
+    
+    cv::Point2f point(static_cast<float>(u * original_.cols),static_cast<float>(v * original_.rows));
     for(size_t i=0; i<result_.buildings.size(); ++i){
         const BuildingCandidate& building = result_.buildings[i];
-        cv::Point2d center = building.center;
-        double dx = u - center.x;
-        double dy = v - center.y;
-        if(pointPolygonTest(building.polygon, cv::Point2d(u, v), false) >= 0){
+        if(cv::pointPolygonTest(building.polygon, point, false) >= 0){
             selectedIndex_ = static_cast<int>(i);
             break;
         }
@@ -239,7 +234,7 @@ void AnalysisController::selectBuilding(double u, double v){
     Q_EMIT selectionChanged();
 }
 
-QVariantMap selectedBuilding() const{
+QVariantMap AnalysisController::selectedBuilding() const{
     QVariantMap map;
     if(selectedIndex_>=0 && selectedIndex_<result_.buildings.size()){
         const BuildingCandidate& building = result_.buildings[selectedIndex_];
@@ -255,14 +250,14 @@ QVariantMap selectedBuilding() const{
     return map;
 }
 
-QVariantList selectedPolygon() const{
+QVariantList AnalysisController::selectedPolygon() const{
     QVariantList list;
     if(selectedIndex_>=0 && selectedIndex_<result_.buildings.size()){
         const BuildingCandidate& building = result_.buildings[selectedIndex_];
-        for(const cv::Point2d& point : building.polygon){
+        for(const cv::Point& point : building.polygon){
             QPointF map;
-            map.setX(point.x);
-            map.setY(point.y);
+            map.setX(static_cast<double>(point.x) / original_.cols);
+            map.setY(static_cast<double>(point.y) / original_.rows);
             list.append(map);
         }
     }

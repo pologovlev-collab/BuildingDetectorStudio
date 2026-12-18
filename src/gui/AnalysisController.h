@@ -4,13 +4,16 @@
 #include <QString>
 #include <QUrl>
 #include <QFutureWatcher>
+#include<QVariantList>
+#include<QVariantMap>
 #include "BuildingAnalyzer.h"
 
-class AnalysisController : public QObject {
+class AnalysisController : public QObject
+{
     Q_OBJECT
     Q_PROPERTY(int modelIndex READ modelIndex WRITE setModelIndex NOTIFY modelChanged)
 
-    Q_PROPERTY(QString weightsPath READ weightsPathNOTIFY modelChanged)
+    Q_PROPERTY(QString weightsPath READ weightsPath NOTIFY modelChanged)
 
     Q_PROPERTY(bool modelAvailable READ modelAvailable NOTIFY modelChanged)
 
@@ -20,40 +23,73 @@ class AnalysisController : public QObject {
 
     Q_PROPERTY(int buildingCount READ buildingCount NOTIFY stateChanged)
 
-    private:
-        int madeIndex_=1;
-        bool busy_=false;
-        QString status_="Готов к работе";
+    Q_PROPERTY(QUrl overlayUrl READ overlayUrl NOTIFY stateChanged)
 
-        cv::Mat ariginal_;
-        AnalysisResult result_;
-        struct JobResult {
-            cv::Mat image;
-            AnalysisResult analysis;
-            QString error;
-        };
+    Q_PROPERTY(QUrl maskUrl READ maskUrl NOTIFY stateChanged)
 
-        QFutureWatcher<JobResult> watcher_;
+    Q_PROPERTY(bool hasResults READ hasResults NOTIFY stateChanged)
 
-    public:
-        explicit AnalysisController(QObject *parent = nullptr);
-        ~AnalysisController() = default;
+    Q_PROPERTY(QVariantMap selectedBuilding READ selectedBuilding NOTIFY selectionChanged)
 
-        int modelIndex() const;
-        void setModelIndex(int index);
+    Q_PROPERTY(QVariantList selectedPolygon READ selectedPolygon NOTIFY selectionChanged)
 
-        QString weightsPath() const;
-        bool modelAvailable() const;
-        bool useBatchNorm() const;
 
-        bool busy() const;
-        QString status() const;
-        int buildingCount() const;
+private:
+    int modelIndex_ = 1;
 
-        Q_INVOKABLE void analyze(const QUrl& imageUrl,bool useCuda);
-        Q_INVOKABLE void clearResults();
+    bool busy_ = false;
+    QString status_ = "Готов к работе";
 
-        Q_SIGNAL void modelChanged();
-        Q_SIGNAL void stateChanged();
-        
-}
+    cv::Mat original_;
+    AnalysisResult result_;
+
+    QUrl overlayUrl_;
+    QUrl maskUrl_;
+    int resultVersion_ = 0;
+    QTemporaryDir temporaryDir_;
+
+    int selectedIndex_=-1;
+
+    struct JobResult{
+        cv::Mat image;
+        AnalysisResult analysis;
+        QString error;
+    };
+
+    QFutureWatcher<JobResult> watcher_;
+
+    bool publishImage();
+
+public:
+    explicit AnalysisController(QObject *parent = nullptr);
+    ~AnalysisController() ;
+
+    int modelIndex() const;
+    void setModelIndex(int index);
+
+    QString weightsPath() const;
+    bool modelAvailable() const;
+    bool useBatchNorm() const;
+
+    bool busy() const;
+    QString status() const;
+    int buildingCount() const;
+
+    QUrl overlayUrl() const;
+    QUrl maskUrl() const;
+    bool hasResults() const;
+    int resultVersion() const;
+
+    QTemporaryDir temporaryDir() const;
+
+    QVariantMap selectedBuilding() const;
+    QVariantList selectedPolygon() const;
+
+    Q_INVOKABLE void selectBuilding(double u, double v);
+    Q_INVOKABLE void analyze(const QUrl &imageUrl, bool useCuda,int profile,double threshold,double minArea,bool clearMaslk);
+    Q_INVOKABLE void clearResults();
+
+    Q_SIGNAL void modelChanged();
+    Q_SIGNAL void stateChanged();
+    Q_SIGNAL void selectionChanged();
+};

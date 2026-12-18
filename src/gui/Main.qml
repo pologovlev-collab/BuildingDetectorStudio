@@ -49,6 +49,7 @@ ApplicationWindow {
             Button{
                 id:exBatt
                 text:"Открыть"
+                enabled: !controller.busy
                 background:Rectangle{
                     color:'#1558B8'
                     radius:10
@@ -67,6 +68,7 @@ ApplicationWindow {
             }
             Button{
                 id:clouseButt
+                enabled: !controller.busy
                 text:"Закрыть"
                 background:Rectangle{
                     color:'#1558B8'
@@ -75,6 +77,7 @@ ApplicationWindow {
                 onClicked:{
                     photo.source=""
                     viewer.resetView()
+                    controller.clearResults()
                 }
                 contentItem:Text{
                     text:clouseButt.text
@@ -133,8 +136,62 @@ ApplicationWindow {
                     CheckBox {
                         id: gpuSelector
                         text: "Использовать GPU (CUDA)"
+                        color:"#F5F7FB"
+                        font.pixelSize:16
                         checked: true
                         enabled: !controller.busy
+                    }
+
+                    ComboBox{
+                        id:profileSelector
+                        width: parent.width-32
+                        model:[
+                            "Быстрый",
+                            "Точный - TTA",
+                            "Максимальный - TTA + Multiscale"
+                        ]
+                        currentIndex:controller.profileIndex
+                        enabled: !controller.busy
+
+                        onActivated:(index)=> {
+                            controller.profileIndex = index
+                        }
+
+                    }
+
+                    Slider{
+                        id:thresholdSlider
+                        from:0.0
+                        to:1.0
+                        stepSize:0.05
+                        value:controller.threshold
+                        enabled: !controller.busy
+                        onValueChanged: controller.threshold = value
+                    }
+
+                    Slider{
+                        id:minAreaSlider
+                        from:0
+                        to:1000
+                        stepSize:1
+                        value:controller.minArea
+                        enabled: !controller.busy
+                        onValueChanged: controller.minArea = value
+                    }
+
+                    CheckBox {
+                        id:clearMaskSelector
+                        text: "Очистить маску"
+                        color:"#F5F7FB"
+                        font.pixelSize:16
+                        checked: true
+                        enabled: !controller.busy
+                    }
+                    Text{
+                        text:"При включении используеться стандартная морфологическая очистка"
+                        color:"#F5F7FB"
+                        font.pixelSize:16
+                        font.bold:true
                     }
 
                     Button{
@@ -257,6 +314,23 @@ ApplicationWindow {
                 onHeightChanged: {
                     if (photo.status === Image.Ready) resetView()
                 }
+                ComboBox{
+                    id:overlaySelector
+                    anchors.bottom: parent.bottom
+                    anchors.right: parent.right
+                    anchors.margins: 16
+                    model:[
+                        "Оригинал",
+                        "Результат",
+                        "Маска"
+                    ]
+                    currentIndex:controller.overlayIndex
+                    enabled: !controller.busy && photo.status === Image.Ready
+
+                    onActivated:(index)=> {
+                        controller.overlayIndex = index
+                    }
+                }
 
                 Image {
                     id: photo
@@ -283,20 +357,19 @@ ApplicationWindow {
                             Qt.callLater(() => viewer.resetView())
                         }
                     }
-                    Rectangle{
-                        id:demoContur
-                        visible: photo.status===Image.Ready
-
-                        x:photo.width*0.30
-                        y:photo.height*0.25
-
-                        width:photo.width*0.25
-                        height:photo.height*0.20
-
-                        color: "transparent"
-
-                        border.color:"#22E6A1"
-                        border.width:3
+                    Image {
+                        id: overlay
+                        anchors.fill: parent
+                        caches: false
+                        asynchronous: true
+                        source: ""
+                        if (controller.overlayIndex === 0) {
+                            source = ""
+                        } else if (controller.overlayIndex === 1) {
+                            source = controller.overlayUrl
+                        } else if (controller.overlayIndex === 2) {
+                            source = controller.maskUrl
+                        }
                     }
                 }
 

@@ -33,6 +33,19 @@ struct State {
     std::string history = "epoch,train_loss,val_loss,dice,iou\n";
 };
 
+struct EpochResult
+{
+    double loss;
+    double dice;
+    double iou;
+};
+
+struct Batch
+{
+    torch::Tensor images;
+    torch::Tensor masks;
+};
+
 std::string padded(int64_t v, int width) {
     std::ostringstream s;
     s << std::setfill('0') << std::setw(width) << v;
@@ -236,11 +249,9 @@ void verifyModel(BDSUnet& model) {
 }
 } 
 
-Batch loadBatch(const std::vector<TileSample>& samples, size_t start, size_t end,
-                const torch::Device& device, const AugmentationConfig* augmentation,
-                std::mt19937* rng) {
+Batch loadBatch(const std::vector<TileSample>& samples, size_t start, size_t end,const torch::Device& device, const AugmentationConfig& augmentation,std::mt19937& rng) {
     TORCH_CHECK(start < end && end <= samples.size(), "Invalid batch range");
-    TORCH_CHECK((augmentation == nullptr) == (rng == nullptr), "Pass both augmentation and RNG");
+    
     std::vector<torch::Tensor> images, masks;
     images.reserve(end - start); masks.reserve(end - start);
     constexpr int tileSize = bds::kTileSize;
@@ -249,7 +260,7 @@ Batch loadBatch(const std::vector<TileSample>& samples, size_t start, size_t end
             auto image = loadImage(samples[i].image_path);
             auto mask = loadMask(samples[i].mask_path);
             TORCH_CHECK(image.sizes() == torch::IntArrayRef({3, tileSize, tileSize}) && mask.sizes() == torch::IntArrayRef({1, tileSize, tileSize}), "Invalid sample shape");
-            if (augmentation) augmentSample(image, mask, *augmentation, *rng);
+            augmentSample(image, mask, augmentation, rng);
             
             images.push_back(image); masks.push_back(mask);
         } catch (const std::exception& e) {
@@ -259,8 +270,18 @@ Batch loadBatch(const std::vector<TileSample>& samples, size_t start, size_t end
     return {torch::stack(images).to(device), torch::stack(masks).to(device)};
 }
 
-EpochResult validate(BDSUnet& model, const std::vector<TileSample>& samples,
-                     size_t batchSize, const torch::Device& device) {
+double trainBatch(BDSUnet& model,torch::optim::Adam& optimizer,const Batch& batch){
+    optimizer.zero_grad();
+    auto logits = model->forward(batch.images);
+    auto loss = segmentationLoss(logits, batch.masks);
+    double value = loss.item<double>();
+    TORCH_CHECK(std::isfinite(value), "Non-finite training loss");
+    loss.backward();
+    optimizer.step();
+    return value;
+}
+
+EpochResult validate(BDSUnet& model, const std::vector<TileSample>& samples,size_t batchSize, const torch::Device& device) {
     TORCH_CHECK(!samples.empty() && batchSize > 0, "Empty validation or invalid batch size");
     model->eval();
     torch::NoGradGuard guard;
@@ -278,8 +299,7 @@ EpochResult validate(BDSUnet& model, const std::vector<TileSample>& samples,
     return {totalLoss / samples.size(), total.dice(), total.iou()};
 }
 
-void trainModel(const std::vector<TileSample>& trainSamples,
-                const std::vector<TileSample>& valSamples, const TrainConfig& config) {
+void trainModel(const std::vector<TileSample>& trainSamples,const std::vector<TileSample>& valSamples, const TrainConfig& config) {
     TORCH_CHECK(config.batch_size > 0 && config.num_epochs > 0 && config.checkpoint_every_batches > 0 &&
                 std::isfinite(config.learning_rate) && config.learning_rate > 0 &&
                 config.stop_after_batches >= 0, "Invalid training configuration");
@@ -346,14 +366,8 @@ void trainModel(const std::vector<TileSample>& trainSamples,
         std::shuffle(samples.begin(), samples.end(), shuffleRng);
         for (size_t start = static_cast<size_t>(state.next); start < samples.size();) {
             size_t end = std::min(start + bs, samples.size());
-            auto batch = loadBatch(samples, start, end, device, &config.augmentation, &augmentationRng);
-            adam.zero_grad();
-            auto logits = model->forward(batch.images);
-            auto loss = segmentationLoss(logits, batch.masks);
-            double value = loss.item<double>();
-            TORCH_CHECK(std::isfinite(value), "Non-finite training loss");
-            loss.backward();
-            adam.step();
+            auto batch = loadBatch(samples, start, end, device, config.augmentation, augmentationRng);
+            double value = trainBatch(model,adam,batch);
             state.loss_sum += value * (end - start);
             state.next = static_cast<int64_t>(end);
             ++sessionBatches;

@@ -130,13 +130,8 @@ namespace {
 int main(int argc, char** argv) {
     try {
         TrainConfig config;
-        config.batch_size = 8;
-        config.num_epochs = 40;
-        config.learning_rate = 0.001;
-        config.use_batch_norm = true;
         config.augmentation.enabled = true;
-        config.require_cuda = true;
-        config.output_dir = "outputs/mixed_v3";
+   
         bool smoke = false, explicitOutput = false, explicitEpochs = false;
         for (int i = 1; i < argc; ++i) {
             std::string arg = argv[i];

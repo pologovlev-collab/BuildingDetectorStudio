@@ -177,7 +177,7 @@ int main(int argc, char* argv[]) {
                     predictor.predictProbabilities(image, config);
 
                 for (auto& trial : trials) {
-                    cv::Mat mask = createBinaryMask(probabilities, trial.threshold,trial.morphology);
+                    cv::Mat mask = createBinaryMask(probabilities, trial.threshold,trial.maskMode);
 
                     auto metrics = calculateMaskMetrics(target, mask);
 

@@ -15,24 +15,6 @@
 namespace fs = std::filesystem;
 namespace{
     
-    std::vector<TileSample> collectReady(const fs::path& split) {
-        std::vector<TileSample> samples;
-        for (const auto& entry : fs::directory_iterator(split / "image")) {
-            if (!entry.is_regular_file() || entry.path().extension() != ".png") continue;
-            auto mask = split / "label" / entry.path().filename();
-            if (!fs::is_regular_file(mask)) throw std::runtime_error("Missing mask: " + mask.string());
-            samples.push_back({0, 0, mask.string(), entry.path().string()});
-        }
-        std::sort(samples.begin(), samples.end(), [](const auto& a, const auto& b) { return a.image_path < b.image_path; });
-        if (samples.empty()) throw std::runtime_error("Empty split: " + split.string());
-        return samples;
-    }
-    std::string sourceName(const TileSample& s) {
-        auto stem = fs::path(s.image_path).stem().string();
-        auto pos = stem.rfind('_');
-        if (pos == std::string::npos) throw std::runtime_error("Unexpected prepared filename: " + stem);
-        return stem.substr(0, pos);
-    }
     std::map<std::string, std::vector<TileSample>> groupBySource(const std::vector<TileSample>& samples,int limit = -1) {
         std::map<std::string, std::vector<TileSample>> groups;
         for (const auto& s : samples) groups[sourceName(s)].push_back(s);

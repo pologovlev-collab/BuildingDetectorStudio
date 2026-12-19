@@ -3,6 +3,7 @@
 
 
 int main(int argc,char* argv[]){
+    constexpr int tileSize = bds::kTileSize;
 
     if (argc==3){
             std::cout<<"Image and mask loaded successfully."<<std::endl;
@@ -14,13 +15,13 @@ int main(int argc,char* argv[]){
         auto image=loadImage(argv[1]);
         auto mask=loadMask(argv[2]);
 
-        if (image.sizes()==torch::IntArrayRef({3,512,512})){
+        if (image.sizes()==torch::IntArrayRef({3,tileSize,tileSize})){
             std::cout<<"Image size is correct."<<std::endl;
         } else {
             std::cerr << "Error: Image size is not as expected." << std::endl;
             return 1;
         }
-        if (mask.sizes()==torch::IntArrayRef({1,512,512})){
+        if (mask.sizes()==torch::IntArrayRef({1,tileSize,tileSize})){
             std::cout<<"Mask size is correct."<<std::endl;
         } else {
             std::cerr << "Error: Mask size is not as expected." << std::endl;

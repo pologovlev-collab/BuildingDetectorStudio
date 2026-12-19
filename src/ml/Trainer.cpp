@@ -3,7 +3,7 @@
 #endif
 #include "Trainer.h"
 #include "Metrics.h"
-#include "ModelConfig.h"
+#include "BuildingDataset.h"
 #include <ATen/CPUGeneratorImpl.h>
 #include <torch/serialize.h>
 #include <algorithm>
@@ -86,7 +86,7 @@ std::string signature(const TrainConfig& c, size_t trainN, size_t valN) {
       << c.use_batch_norm << '|' << a.enabled << '|' << a.original_probability << '|'
       << a.horizontal_flip << '|' << a.vertical_flip << '|' << a.rotation << '|'
       << a.scale << '|' << a.brightness << '|' << a.contrast << '|'
-      << a.saturation << '|' << a.noise << '|' << a.blur << '|' << a.jpeg;
+      << a.saturation << '|' << a.noise << '|' << a.blur << '|' << 0.0;
     return s.str();
 }
 void saveCheckpoint(const fs::path& dir, BDSUnet& model, torch::optim::Adam& adam,
@@ -252,14 +252,14 @@ Batch loadBatch(const std::vector<TileSample>& samples, size_t start, size_t end
     TORCH_CHECK((augmentation == nullptr) == (rng == nullptr), "Pass both augmentation and RNG");
     std::vector<torch::Tensor> images, masks;
     images.reserve(end - start); masks.reserve(end - start);
-    constexpr int s = bds::kTileSize;
+    constexpr int tileSize = bds::kTileSize;
     for (size_t i = start; i < end; ++i) {
         try {
-            auto image = loadImageTile(samples[i]);
-            auto mask = loadMaskTile(samples[i]);
+            auto image = loadImage(samples[i].image_path);
+            auto mask = loadMask(samples[i].mask_path);
+            TORCH_CHECK(image.sizes() == torch::IntArrayRef({3, tileSize, tileSize}) && mask.sizes() == torch::IntArrayRef({1, tileSize, tileSize}), "Invalid sample shape");
             if (augmentation) augmentSample(image, mask, *augmentation, *rng);
-            TORCH_CHECK(image.sizes() == torch::IntArrayRef({3, s, s}) &&
-                        mask.sizes() == torch::IntArrayRef({1, s, s}), "Invalid sample shape");
+            
             images.push_back(image); masks.push_back(mask);
         } catch (const std::exception& e) {
             throw std::runtime_error("Sample " + samples[i].image_path + ": " + e.what());

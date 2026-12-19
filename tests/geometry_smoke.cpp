@@ -33,18 +33,8 @@ int main(){
 
     for (const auto &building : buildings){
         cv::rectangle(visualization, building.boundingBox, cv::Scalar(255, 0, 0), 1);
-        cv::polylines(
-            visualization,
-            building.polygon,
-            true,
-            cv::Scalar(0, 0, 255),
-            2);
-        cv::circle(
-            visualization,
-            cv::Point(cvRound(building.center.x), cvRound(building.center.y)),
-            3,
-            cv::Scalar(0, 0, 255),
-            cv::FILLED);
+        cv::polylines(visualization,building.polygon,true,cv::Scalar(0, 0, 255),2);
+        cv::circle(visualization,cv::Point(cvRound(building.center.x), cvRound(building.center.y)),3,cv::Scalar(0, 0, 255),cv::FILLED);
     }
 
     std::filesystem::create_directories("outputs/geometry");

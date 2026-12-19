@@ -18,7 +18,6 @@ struct AugmentationConfig {
     double saturation=0.2;
     double noise =0.15;
     double blur=0.2;
-    double jpeg =0.0;
 };
 
 void augmentSample(torch::Tensor& image,torch::Tensor& mask,const AugmentationConfig & config,std::mt19937& rng);

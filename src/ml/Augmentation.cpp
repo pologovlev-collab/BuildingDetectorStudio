@@ -8,17 +8,51 @@ namespace {
     bool chance(double probability,std::mt19937& rng){
         std::bernoulli_distribution dist(probability);
         return dist(rng);
-    };
+    }
 
     double randomDouble(double min,double max,std::mt19937& rng){
         std::uniform_real_distribution<double> dist(min, max);
         return dist(rng);
-    };
+    }
 
     int randomInt(int min,int max,std::mt19937& rng){
         std::uniform_int_distribution<int> dist(min, max);
         return dist(rng);
-    };
+    }
+
+    void scaleSample(torch::Tensor& image,torch::Tensor& mask,double factor){
+        int64_t originalSize = image.size(1);
+        int64_t newSize = static_cast<int64_t>(originalSize * factor);
+
+        image = F::interpolate(image.unsqueeze(0),
+            F::InterpolateFuncOptions().size(std::vector<int64_t>{newSize, newSize}).mode(torch::kBilinear).align_corners(false)
+        ).squeeze(0);
+
+        mask = F::interpolate(mask.unsqueeze(0),
+            F::InterpolateFuncOptions().size(std::vector<int64_t>{newSize, newSize}).mode(torch::kNearest)
+        ).squeeze(0);
+
+        if (newSize > originalSize){
+            int64_t offset = (newSize - originalSize) / 2;
+
+            image = image.slice(1, offset, offset + originalSize).slice(2, offset, offset + originalSize);
+
+            mask = mask.slice(1, offset, offset + originalSize).slice(2, offset, offset + originalSize);
+        }
+
+        else if (newSize < originalSize){
+            int64_t padBefore = (originalSize - newSize) / 2;
+            int64_t padAfter = originalSize - newSize - padBefore;
+
+            auto options = F::PadFuncOptions({ padBefore, padAfter, padBefore, padAfter}).mode(torch::kReflect);
+
+            image = F::pad(image.unsqueeze(0), options).squeeze(0);
+
+            mask = F::pad(mask.unsqueeze(0), options).squeeze(0);
+        }
+
+        image = image.clamp(0, 1);
+    }
 }
 
 
@@ -48,41 +82,11 @@ void augmentSample(torch::Tensor& image,torch::Tensor& mask,const AugmentationCo
         mask=torch::rot90(mask,rand,{1,2});
     }
 
-if (chance(config.scale, rng)){
-    double factor = randomDouble(0.6, 1.4, rng);
-
-    int64_t s = image.size(1);
-    int64_t n = static_cast<int64_t>(s * factor);
-
-    image = F::interpolate(image.unsqueeze(0),
-        F::InterpolateFuncOptions().size(std::vector<int64_t>{n, n}).mode(torch::kBilinear).align_corners(false)
-    ).squeeze(0);
-
-    mask = F::interpolate(mask.unsqueeze(0),
-        F::InterpolateFuncOptions().size(std::vector<int64_t>{n, n}).mode(torch::kNearest)
-    ).squeeze(0);
-
-    if (n > s){
-        int64_t offset = (n - s) / 2;
-
-        image = image.slice(1, offset, offset + s).slice(2, offset, offset + s);
-
-        mask = mask.slice(1, offset, offset + s).slice(2, offset, offset + s);
+    if (chance(config.scale, rng)){
+        if (chance(config.scale, rng)) {
+            scaleSample(image, mask, randomDouble(0.6, 1.4, rng));
+        }
     }
-
-    else if (n < s){
-        int64_t left = (s - n) / 2;
-        int64_t right = s - n - left;
-
-        auto options = F::PadFuncOptions({ left, right, left, right}).mode(torch::kReflect);
-
-        image = F::pad(image.unsqueeze(0), options).squeeze(0);
-
-        mask = F::pad(mask.unsqueeze(0), options).squeeze(0);
-    }
-
-    image = image.clamp(0, 1);
-}
 
     if(chance(config.brightness, rng)){
         double brightness=randomDouble(-0.25,0.25,rng);

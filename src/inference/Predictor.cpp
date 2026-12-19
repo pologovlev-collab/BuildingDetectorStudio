@@ -4,7 +4,7 @@
 #include <opencv2/imgproc.hpp>
 #include <algorithm>
 #include <stdexcept>
-#include "ModelConfig.h"
+#include "BuildingDataset.h"
 #include "InferenceConfig.h"
 #include <cmath>
 #include<vector>

@@ -13,7 +13,7 @@ struct AnalysisConfig{
     double minArea = 20.0;
     bool use_batch_norm = false;
     InferenceConfig inference;
-    MorphologyConfig morphology;
+    MaskMode maskMode = MaskMode::Raw;
 };
 
 struct AnalysisResult{

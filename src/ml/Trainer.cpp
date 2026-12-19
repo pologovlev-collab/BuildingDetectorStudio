@@ -165,16 +165,7 @@ void exportCompleted(const fs::path& dir, const State& s) {
     if (s.best_epoch > 0) copyAtomic(epochWeights(dir, s.best_epoch), dir / "unet_best.pt");
 }
 
-torch::Tensor segmentationLoss(const torch::Tensor& logits,
-                               const torch::Tensor& masks) {
-    auto bce = torch::nn::functional::binary_cross_entropy_with_logits(logits, masks);
-    auto probabilities = torch::sigmoid(logits);
-    auto intersection = (probabilities * masks).sum();
-    constexpr double smooth = 1.0;
-    auto dice = (2.0 * intersection + smooth) /
-                (probabilities.sum() + masks.sum() + smooth);
-    return 0.5 * bce + 0.5 * (1.0 - dice);
-}
+
 
 struct Schedule {
     double lr;
@@ -282,10 +273,9 @@ EpochResult validate(BDSUnet& model, const std::vector<TileSample>& samples,
         double loss = segmentationLoss(output, batch.masks).item<double>();
         TORCH_CHECK(std::isfinite(loss), "Non-finite validation loss");
         totalLoss += loss * (end - start);
-        auto m = calculateMetrics(batch.masks, output);
-        total.tp += m.tp; total.fp += m.fp; total.fn += m.fn;
+        total.add(calculateMetrics(batch.masks, output));
     }
-    return {totalLoss / samples.size(), calculateDice(total), calculateIoU(total)};
+    return {totalLoss / samples.size(), total.dice(), total.iou()};
 }
 
 void trainModel(const std::vector<TileSample>& trainSamples,

@@ -5,12 +5,14 @@
 #include<vector>
 
 namespace{
+    constexpr int minComponentPixels = 20;
+
     cv::Mat removeSmallComponents(const cv::Mat &mask,int minPixels){
         cv::Mat labels, stats, centroids;
         int numLabels = cv::connectedComponentsWithStats(mask, labels, stats, centroids, 8, CV_32S);
         std::vector<unsigned char> keep(numLabels, 0);
 
-        cv::Mat resultMask = cv::Mat::zeros(mask.size(), mask.type());
+        cv::Mat resultMask(mask.size(), mask.type());
         for (int label = 1; label < numLabels; label++){
             int area = stats.at<int>(label, cv::CC_STAT_AREA);
             if (area >= minPixels){
@@ -20,9 +22,7 @@ namespace{
         for (int y = 0; y < labels.rows; y++){
             for (int x = 0; x < labels.cols; x++){
                 int label = labels.at<int>(y, x);
-                if (keep[label]){
-                    resultMask.at<unsigned char>(y, x) = keep[label];
-                }
+                resultMask.at<unsigned char>(y, x) = keep[label];
             }
         }
         return resultMask;
@@ -37,59 +37,15 @@ void validMask(const cv::Mat &mask){
         throw std::invalid_argument("Input mask must be a single-channel 8-bit image.");
     }
 
-    cv::Mat nonZero, not255, invalidMask;
-
-    cv::compare(mask, cv::Scalar(0), nonZero, cv::CMP_GT);
-    cv::compare(mask, cv::Scalar(255), not255, cv::CMP_LT);
-
-    cv::bitwise_and(nonZero, not255, invalidMask);
+    cv::Mat invalidMask;
+    cv::inRange(mask, 1, 254, invalidMask);
 
     if (cv::countNonZero(invalidMask) > 0){
         throw std::invalid_argument("Input mask must contain only 0 and 255 values.");
     }
 }
 
-cv::Mat postprocessMask(const cv::Mat &mask, const MorphologyConfig &config){
-    validMask(mask);
-
-    if (!config.enabled){
-        return mask.clone();
-    }
-
-    if ((config.openingKernelSize <= 0 || config.closingKernelSize <= 0) ||
-        (config.openingKernelSize % 2 == 0 || config.closingKernelSize % 2 == 0) ||
-        (config.openingKernelSize < 1 || config.closingKernelSize < 1)||
-        (config.openingKernelSize > 15 || config.closingKernelSize > 15)){
-
-        throw std::invalid_argument("Kernel sizes must be positive integers.");
-    }
-    if ((config.openingIterations < 0 || config.closingIterations < 0) ||
-        (config.openingIterations > 5)||(config.closingIterations > 5)){
-
-        throw std::invalid_argument("Iterations must be non-negative integers.");
-    }
-    if (config.minComponentPixels < 0){
-        throw std::invalid_argument("minComponentPixels must be a non-negative integer.");
-    }
-
-    cv::Mat result = mask.clone();
-
-    if (config.openingIterations > 0){
-        cv::Mat openingKernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(config.openingKernelSize, config.openingKernelSize));
-        cv::morphologyEx(result, result, cv::MORPH_OPEN, openingKernel, cv::Point(-1, -1), config.openingIterations);
-    }
-    if(config.closingIterations > 0){
-        cv::Mat closingKernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(config.closingKernelSize, config.closingKernelSize));
-        cv::morphologyEx(result, result, cv::MORPH_CLOSE, closingKernel, cv::Point(-1, -1), config.closingIterations);
-    }
-    if (config.minComponentPixels > 0){
-        result = removeSmallComponents(result, config.minComponentPixels);
-    }
-
-    return result;
-}
-
-cv::Mat createBinaryMask(const cv::Mat &probabilities, double threshold,const MorphologyConfig &config){
+cv::Mat createBinaryMask(const cv::Mat &probabilities, double threshold,MaskMode mode){
 
     if (!std::isfinite(threshold) ||threshold < 0.0 ||threshold > 1.0) {
         throw std::invalid_argument("Invalid threshold");
@@ -105,6 +61,13 @@ cv::Mat createBinaryMask(const cv::Mat &probabilities, double threshold,const Mo
 
     cv::compare(probabilities,cv::Scalar(threshold),result,cv::CMP_GT);
 
-    result = postprocessMask(result, config);
+    if(mode==MaskMode::Clean){
+        auto kernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(3, 3));
+        cv::morphologyEx(result, result, cv::MORPH_OPEN, kernel);
+        cv::morphologyEx(result, result, cv::MORPH_CLOSE, kernel);
+    }
+    else if(mode==MaskMode::Component){
+        result=removeSmallComponents(result,minComponentPixels);
+    }
     return result;
 }

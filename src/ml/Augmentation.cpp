@@ -83,9 +83,7 @@ void augmentSample(torch::Tensor& image,torch::Tensor& mask,const AugmentationCo
     }
 
     if (chance(config.scale, rng)){
-        if (chance(config.scale, rng)) {
-            scaleSample(image, mask, randomDouble(0.6, 1.4, rng));
-        }
+        scaleSample(image, mask, randomDouble(0.6, 1.4, rng));
     }
 
     if(chance(config.brightness, rng)){

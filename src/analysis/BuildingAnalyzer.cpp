@@ -11,7 +11,7 @@ AnalysisResult analyzeImage(Predictor& predictor,const cv::Mat& image,const Anal
 
     result.probabilities =predictor.predictProbabilities(image,config.inference);
 
-    result.mask =createBinaryMask(result.probabilities,config.threshold,config.morphology);
+    result.mask =createBinaryMask(result.probabilities,config.threshold,config.maskMode);
  
     result.buildings=extractBuildings(result.mask,config.minArea);
 

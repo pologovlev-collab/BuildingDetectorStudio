@@ -39,10 +39,4 @@ void trainModel(const std::vector<TileSample>& trainSamples,const std::vector<Ti
                 
 EpochResult validate(BDSUnet& model, const std::vector<TileSample>& valSamples,size_t batchSize,const torch::Device& device);
 
-Batch loadBatch(
-    const std::vector<TileSample>& samples,
-    size_t start,
-    size_t end,
-    const torch::Device& device,
-    const AugmentationConfig* augmentation = nullptr,
-    std::mt19937* rng = nullptr);
+Batch loadBatch(const std::vector<TileSample>& samples,size_t start,size_t end,const torch::Device& device,const AugmentationConfig* augmentation = nullptr,std::mt19937* rng = nullptr);

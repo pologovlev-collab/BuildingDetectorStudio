@@ -61,32 +61,27 @@ namespace{
         }
         return config;
     }
-    MorphologyConfig makeMorphology(const std::string& name){
-        MorphologyConfig config;
+    MaskMode parseMaskMode(const std::string& name){
+        MaskMode mode;
         if(name=="raw"){
-            config.enabled=false;
-  
+            mode = MaskMode::Raw;
         }
         else if(name=="clean"){
-            config.enabled=true;
-
+            mode = MaskMode::Clean;
         }
         else if(name=="component"){
-            config.enabled=true;
-
-            config.openingIterations=0;
-            config.closingIterations=0;
-            config.minComponentPixels=20;
+            mode = MaskMode::Component;
         }
         else{
             throw std::invalid_argument("Unknown morphology name: " + name);
+
         }
-        return config;
+        return mode;
     }
     struct Trial{
         double threshold;
         std::string name;
-        MorphologyConfig morphology;
+        MaskMode maskMode;
 
         std::map<std::string, SegmentationMetrics> metrics;
     };
@@ -98,7 +93,7 @@ namespace{
                 Trial trial;
                 trial.threshold=threshold;
                 trial.name=mode;
-                trial.morphology=makeMorphology(mode);
+                trial.maskMode=parseMaskMode(mode);
                 trials.push_back(trial);
                 
             }
@@ -137,21 +132,14 @@ int main(int argc, char* argv[]) {
         std::string profile = argv[3];
 
         InferenceConfig config = makeProfile(profile);
-        std::vector<double> thresholds = {
-            0.30, 0.35, 0.40, 0.45, 0.50,
-            0.55, 0.60, 0.65, 0.70
-        };
+        std::vector<double> thresholds = {0.30, 0.35, 0.40, 0.45, 0.50,0.55, 0.60, 0.65, 0.70};
 
-        std::vector<std::string> modes = {
-            "raw", "clean", "component"
-        };
+        std::vector<std::string> modes = {"raw", "clean", "component"};
 
         if (split == "test") {
             double threshold = std::stod(argv[4], &pos);
 
-            if (pos != std::string(argv[4]).size() ||
-                !std::isfinite(threshold) ||
-                threshold < 0.0 || threshold > 1.0) {
+            if (pos != std::string(argv[4]).size() ||!std::isfinite(threshold) ||threshold < 0.0 || threshold > 1.0) {
                 throw std::invalid_argument("Invalid threshold");
             }
 
@@ -174,46 +162,34 @@ int main(int argc, char* argv[]) {
         Predictor predictor("outputs/mixed_v3_dice/unet_best.pt",true,true);
         
         for (const auto& [source, group] : groups) {
-            std::cerr << "Evaluating " << source
-                      << ": " << group.size() << " images\n";
+            std::cerr << "Evaluating " << source<< ": " << group.size() << " images\n";
 
             for (const auto& sample : group) {
-                cv::Mat image = cv::imread(
-                    sample.image_path, cv::IMREAD_COLOR
-                );
+                cv::Mat image = cv::imread(sample.image_path, cv::IMREAD_COLOR);
 
-                cv::Mat target = cv::imread(
-                    sample.mask_path, cv::IMREAD_UNCHANGED
-                );
+                cv::Mat target = cv::imread(sample.mask_path, cv::IMREAD_UNCHANGED);
 
                 if (image.empty() || target.empty()) {
-                    throw std::runtime_error(
-                        "Cannot load sample: " + sample.image_path
-                    );
+                    throw std::runtime_error("Cannot load sample: " + sample.image_path);
                 }
 
                 cv::Mat probabilities =
                     predictor.predictProbabilities(image, config);
 
                 for (auto& trial : trials) {
-                    cv::Mat mask = createBinaryMask(
-                        probabilities,
-                        trial.threshold,
-                        trial.morphology
-                    );
+                    cv::Mat mask = createBinaryMask(probabilities, trial.threshold,trial.morphology);
 
                     auto metrics = calculateMaskMetrics(target, mask);
 
-                    trial.metrics[source] += metrics;
-                    trial.metrics["ALL"] += metrics;
+                    trial.metrics[source].add(metrics);
+                    trial.metrics["ALL"].add(metrics);
                 }
             }
 
             std::cerr << source << " completed\n";
         }
 
-        std::cout<< "profile,split,source,threshold,morphology,"
-            << "tp,fp,fn,precision,recall,dice,iou\n";
+        std::cout<< "profile,split,source,threshold,morphology,"<< "tp,fp,fn,precision,recall,dice,iou\n";
 
         for (const auto& trial : trials) {
             for (const auto& [source, metrics] : trial.metrics) {
@@ -226,10 +202,10 @@ int main(int argc, char* argv[]) {
                     << metrics.tp << ','
                     << metrics.fp << ','
                     << metrics.fn << ','
-                    << calculatePrecision(metrics) << ','
-                    << calculateRecall(metrics) << ','
-                    << calculateDice(metrics) << ','
-                    << calculateIoU(metrics) << '\n';
+                    << metrics.precision() << ','
+                    << metrics.recall() << ','
+                    << metrics.dice() << ','
+                    << metrics.iou() << '\n';
             }
         }
     }

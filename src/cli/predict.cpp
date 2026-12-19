@@ -82,10 +82,10 @@ int main (int argc, char * arg[]){
         }
         if(argc>=10){
             if(std::string(arg[9])=="raw"){
-                config.morphology.enabled=false;
+                config.maskMode = MaskMode::Raw;
             }
             else if(std::string(arg[9])=="clean"){
-                config.morphology.enabled=true;
+                config.maskMode = MaskMode::Clean;
             }
             else{
                 throw std::invalid_argument("Invalid morphology option");

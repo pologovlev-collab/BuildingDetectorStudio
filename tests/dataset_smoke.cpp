@@ -5,11 +5,9 @@
 int main(int argc,char* argv[]){
     constexpr int tileSize = bds::kTileSize;
 
-    if (argc==3){
-            std::cout<<"Image and mask loaded successfully."<<std::endl;
-    } else {
-            std::cerr << "Usage: " << argv[0] << " <image_path> <mask_path>" << std::endl;
-            return 1;
+    if (argc!=3){
+        std::cerr << "Usage: " << argv[0] << " <image_path> <mask_path>" << std::endl;
+        return 1;
     }
     try {
         auto image=loadImage(argv[1]);
@@ -46,6 +44,7 @@ int main(int argc,char* argv[]){
             return 1;
         }
         std::cout<<mask.mean().item<float>()*100.0f<<"% of the mask is occupied."<<std::endl;
+        std::cout<<"Image and mask loaded successfully."<<std::endl;
         std::cout<<"All checks passed."<<std::endl;
 
     } catch (const std::exception& e) {

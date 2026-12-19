@@ -6,18 +6,16 @@ struct SegmentationMetrics {
     int64_t tp=0;
     int64_t fp=0;
     int64_t fn=0;
-};
+    double dice() const;
+    double iou() const;
+    double precision() const;
+    double recall() const;
 
-SegmentationMetrics& operator+=(SegmentationMetrics& lhs, const SegmentationMetrics& rhs);
+    void add(const SegmentationMetrics& other);
+};
 
 SegmentationMetrics calculateMetrics(const torch::Tensor& target,const torch::Tensor& output);
 
-double calculateIoU(const SegmentationMetrics& metrics);
-
-double calculateDice(const SegmentationMetrics& metrics);
-
-double calculatePrecision(const SegmentationMetrics& metrics);
-
-double calculateRecall(const SegmentationMetrics& metrics);
-
 SegmentationMetrics calculateMaskMetrics(const cv::Mat& target,const cv::Mat& prediction);
+
+torch::Tensor segmentationLoss(const torch::Tensor& logits,const torch::Tensor& masks)

@@ -35,11 +35,14 @@ ApplicationWindow {
         background:Rectangle{
             color:window.backgroundColor
         }
+        height: 48
 
         RowLayout{
             anchors.leftMargin:window.panelPadding
             anchors.rightMargin:window.panelPadding
             anchors.fill:parent
+            anchors.topMargin: 8
+            anchors.bottomMargin: 8
             spacing:window.elementSpacing
             Text{
                 text:"BuildingDetector Studio"
@@ -61,10 +64,13 @@ ApplicationWindow {
                 onClicked:{
                     picker.open()
                 }
+                Layout.preferredHeight: 32
+                leftPadding: 12
+                rightPadding: 12
                 contentItem:Text{
                     text:exBatt.text
                     color:"white"
-                    font.pixelSize:window.titleFontSize
+                    font.pixelSize:window.labelFontSize
                     font.bold:true
                     horizontalAlignment:Text.AlignHCenter
                     verticalAlignment:Text.AlignVCenter
@@ -82,10 +88,13 @@ ApplicationWindow {
                     photo.source=""
                     window.controller.clearResults()
                 }
+                Layout.preferredHeight: 32
+                leftPadding: 12
+                rightPadding: 12
                 contentItem:Text{
                     text:clouseButt.text
                     color:"white"
-                    font.pixelSize:window.titleFontSize
+                    font.pixelSize:window.labelFontSize
                     font.bold:true
                     horizontalAlignment:Text.AlignHCenter
                     verticalAlignment:Text.AlignVCenter
@@ -94,17 +103,20 @@ ApplicationWindow {
             Button{
                 id:downloadPngButt
                 text:"Сохранить PNG"
-                enabled: !window.controller.busy ||window.controller.hasResults
+                enabled: !window.controller.busy &&window.controller.hasResults
                 opacity: enabled ? 1.0 : 0.45
                 background:Rectangle{
                     color:window.accentColor
                     radius:window.cornerRadius
                 }
                 onClicked: saveImageDialog.open()
+                Layout.preferredHeight: 32
+                leftPadding: 12
+                rightPadding: 12
                 contentItem:Text{
                     text:downloadPngButt.text
                     color:"white"
-                    font.pixelSize:window.titleFontSize
+                    font.pixelSize:window.labelFontSize
                     font.bold:true
                     horizontalAlignment:Text.AlignHCenter
                     verticalAlignment:Text.AlignVCenter
@@ -113,17 +125,20 @@ ApplicationWindow {
             Button{
                 id:downloadJsonButt
                 text:"Сохранить JSON"
-                enabled: !window.controller.busy ||window.controller.hasResults
+                enabled: !window.controller.busy && window.controller.hasResults
                 opacity: enabled ? 1.0 : 0.45
                 background:Rectangle{
                     color:window.accentColor
                     radius:window.cornerRadius
                 }
                 onClicked: saveJsonDialog.open()
+                Layout.preferredHeight: 32
+                leftPadding: 12
+                rightPadding: 12
                 contentItem:Text{
                     text:downloadJsonButt.text
                     color:"white"
-                    font.pixelSize:window.titleFontSize
+                    font.pixelSize:window.labelFontSize
                     font.bold:true
                     horizontalAlignment:Text.AlignHCenter
                     verticalAlignment:Text.AlignVCenter
@@ -498,19 +513,16 @@ ApplicationWindow {
             Label{
                 text: window.controller.status
                 color:window.textColor
-                font.pixelSize:window.titleFontSize
+                font.pixelSize:window.labelFontSize
                 Layout.fillWidth:true
                 elide:Text.ElideRight
-            }
-            Item{
-                Layout.fillWidth:true
             }
             Label{
                 
                 text: photo.status === Image.Ready? photo.sourceSize.width + " × " +photo.sourceSize.height : ""
                 color:window.textColor
                 font.pixelSize:window.secondaryFontSize
-                Layout.fillWidth:true
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                 elide:Text.ElideRight
             }
         }

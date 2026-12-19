@@ -1,10 +1,12 @@
 #include <QGuiApplication>
 #include<QQmlApplicationEngine>
 #include <QVariant>
+#include <QQuickStyle>
 #include "AnalysisController.h"
 
 int main(int argc,char* argv[]){
     QGuiApplication app(argc,argv);
+    QQuickStyle::setStyle("Basic");
 
     AnalysisController controller;
 

@@ -21,7 +21,7 @@ find_package(OpenCV 4 REQUIRED COMPONENTS
 )
 
 add_library(bds_core STATIC
-    src/ml/DoubleConv.cpp
+
     src/ml/UNet.cpp
     src/ml/BuildingDataset.cpp
     src/ml/Metrics.cpp

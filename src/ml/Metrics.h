@@ -10,28 +10,14 @@ struct SegmentationMetrics {
 
 SegmentationMetrics& operator+=(SegmentationMetrics& lhs, const SegmentationMetrics& rhs);
 
-SegmentationMetrics calculateMetrics(
-    const torch::Tensor& target,
-    const torch::Tensor& output
-);
+SegmentationMetrics calculateMetrics(const torch::Tensor& target,const torch::Tensor& output);
 
-double calculateIoU(
-    const SegmentationMetrics& metrics
-);
+double calculateIoU(const SegmentationMetrics& metrics);
 
-double calculateDice(
-    const SegmentationMetrics& metrics
-);
+double calculateDice(const SegmentationMetrics& metrics);
 
-double calculatePrecision(
-    const SegmentationMetrics& metrics
-);
+double calculatePrecision(const SegmentationMetrics& metrics);
 
-double calculateRecall(
-    const SegmentationMetrics& metrics
-);
+double calculateRecall(const SegmentationMetrics& metrics);
 
-SegmentationMetrics calculateMaskMetrics(
-    const cv::Mat& target,
-    const cv::Mat& prediction
-);
+SegmentationMetrics calculateMaskMetrics(const cv::Mat& target,const cv::Mat& prediction);

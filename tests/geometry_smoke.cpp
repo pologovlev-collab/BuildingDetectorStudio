@@ -7,13 +7,11 @@
 #include "BuildingExporter.h"
 
 using namespace std::filesystem;
-int main()
-{
+int main(){
     cv::Mat mask = cv::imread(
         "data/whu/raw/val/label/val_3.tif",
         cv::IMREAD_GRAYSCALE);
-    if (mask.empty())
-    {
+    if (mask.empty()){
         throw std::runtime_error("Could load mask");
     }
 
@@ -27,15 +25,13 @@ int main()
 
     std::vector<std::vector<cv::Point>> contours;
 
-    for (const auto &building : buildings)
-    {
+    for (const auto &building : buildings){
         contours.push_back(building.contour);
     }
 
     cv::drawContours(visualization, contours, -1, cv::Scalar(0, 255, 0), 2);
 
-    for (const auto &building : buildings)
-    {
+    for (const auto &building : buildings){
         cv::rectangle(visualization, building.boundingBox, cv::Scalar(255, 0, 0), 1);
         cv::polylines(
             visualization,
@@ -54,8 +50,7 @@ int main()
     std::filesystem::create_directories("outputs/geometry");
 
     exportBuildingsJson(buildings, mask.size(), "outputs/geometry/buildings.json");
-    for (const auto &building : buildings)
-    {
+    for (const auto &building : buildings){
         std::cout << "Building: " << building.id
                   << " | Contour points: "
                   << building.contour.size()

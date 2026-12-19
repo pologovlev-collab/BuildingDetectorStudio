@@ -7,3 +7,4 @@ struct InferenceConfig {
     std::vector<double> scales ={1.0};
     bool useTTA=false;
 };
+

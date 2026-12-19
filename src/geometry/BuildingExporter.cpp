@@ -3,21 +3,12 @@
 #include<opencv2/core/persistence.hpp>
 #include<stdexcept>
 
-void exportBuildingsJson(
-    const std::vector<BuildingCandidate>& buildings,
-    const cv::Size& imageSize,
-    const std::string& path
-){
+void exportBuildingsJson(const std::vector<BuildingCandidate>& buildings,const cv::Size& imageSize,const std::string& path){
     if(imageSize.width<=0||imageSize.height<=0){
         throw std::invalid_argument("Image size must be positive");
     }
 
-    cv::FileStorage file(
-        path,
-        cv::FileStorage::WRITE|
-        cv::FileStorage::FORMAT_JSON
-    );
-    
+    cv::FileStorage file(path,cv::FileStorage::WRITE|cv::FileStorage::FORMAT_JSON);    
 
     if (!file.isOpened()){
         throw std::runtime_error("Could not open Json file");
@@ -27,7 +18,6 @@ void exportBuildingsJson(
     file.write("image_height", imageSize.height);
   
     file.write("building_count", static_cast<int>(buildings.size()));
-
 
     file.startWriteStruct("buildings", cv::FileNode::SEQ);
 
@@ -43,7 +33,6 @@ void exportBuildingsJson(
         file.write("compactness", building.compactness);
         file.write("solidity", building.solidity);
 
-        
         file.startWriteStruct("bounding_box", cv::FileNode::MAP);
         file.write("x", building.boundingBox.x);
         file.write("y", building.boundingBox.y);
@@ -56,7 +45,6 @@ void exportBuildingsJson(
         file.write("y", building.center.y);
         file.endWriteStruct();
 
-        //Записываем массив polygon
         file.startWriteStruct("polygon", cv::FileNode::SEQ);
         for (const auto& point : building.polygon) {
             file.startWriteStruct("", cv::FileNode::MAP);
@@ -66,10 +54,8 @@ void exportBuildingsJson(
         }
         file.endWriteStruct();
 
-   
         file.endWriteStruct();
     }
-
 
     file.endWriteStruct();
 

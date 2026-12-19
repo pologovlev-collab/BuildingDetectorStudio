@@ -21,10 +21,5 @@ struct AugmentationConfig {
     double jpeg =0.0;
 };
 
-void augmentSample(
-    torch::Tensor& image,
-    torch::Tensor& mask,
-    const AugmentationConfig & config,
-    std::mt19937& rng
-);
+void augmentSample(torch::Tensor& image,torch::Tensor& mask,const AugmentationConfig & config,std::mt19937& rng);
 

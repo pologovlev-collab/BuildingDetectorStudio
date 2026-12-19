@@ -46,10 +46,7 @@ torch::Tensor imageToTensor(const cv::Mat& image){
         rgb=rgb.clone();
     }
 
-    auto tensor=torch::from_blob(rgb.data,
-        {rgb.rows,rgb.cols,3},
-        torch::kUInt8
-        ).clone();
+    auto tensor=torch::from_blob(rgb.data,{rgb.rows,rgb.cols,3},torch::kUInt8).clone();
     tensor=tensor.permute({2,0,1}).contiguous();    
     return tensor.to(torch::kFloat32)/255.0;
 }

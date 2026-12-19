@@ -4,32 +4,23 @@
 #include<cmath>
 #include<vector>
 
-namespace
-{
-    cv::Mat removeSmallComponents(
-        const cv::Mat &mask,
-        int minPixels)
-    {
+namespace{
+    cv::Mat removeSmallComponents(const cv::Mat &mask,int minPixels){
         cv::Mat labels, stats, centroids;
         int numLabels = cv::connectedComponentsWithStats(mask, labels, stats, centroids, 8, CV_32S);
         std::vector<unsigned char> keep(numLabels, 0);
 
         cv::Mat resultMask = cv::Mat::zeros(mask.size(), mask.type());
-        for (int label = 1; label < numLabels; label++)
-        {
+        for (int label = 1; label < numLabels; label++){
             int area = stats.at<int>(label, cv::CC_STAT_AREA);
-            if (area >= minPixels)
-            {
+            if (area >= minPixels){
                 keep[label]=255;
             }
         }
-        for (int y = 0; y < labels.rows; y++)
-        {
-            for (int x = 0; x < labels.cols; x++)
-            {
+        for (int y = 0; y < labels.rows; y++){
+            for (int x = 0; x < labels.cols; x++){
                 int label = labels.at<int>(y, x);
-                if (keep[label])
-                {
+                if (keep[label]){
                     resultMask.at<unsigned char>(y, x) = keep[label];
                 }
             }
@@ -38,14 +29,11 @@ namespace
     }
 }
 
-void validMask(const cv::Mat &mask)
-{
-    if (mask.empty())
-    {
+void validMask(const cv::Mat &mask){
+    if (mask.empty()){
         throw std::invalid_argument("Input mask is empty.");
     }
-    if (mask.type() != CV_8UC1)
-    {
+    if (mask.type() != CV_8UC1){
         throw std::invalid_argument("Input mask must be a single-channel 8-bit image.");
     }
 
@@ -56,14 +44,12 @@ void validMask(const cv::Mat &mask)
 
     cv::bitwise_and(nonZero, not255, invalidMask);
 
-    if (cv::countNonZero(invalidMask) > 0)
-    {
+    if (cv::countNonZero(invalidMask) > 0){
         throw std::invalid_argument("Input mask must contain only 0 and 255 values.");
     }
 }
 
-cv::Mat postprocessMask(const cv::Mat &mask, const MorphologyConfig &config)
-{
+cv::Mat postprocessMask(const cv::Mat &mask, const MorphologyConfig &config){
     validMask(mask);
 
     if (!config.enabled){
@@ -74,10 +60,12 @@ cv::Mat postprocessMask(const cv::Mat &mask, const MorphologyConfig &config)
         (config.openingKernelSize % 2 == 0 || config.closingKernelSize % 2 == 0) ||
         (config.openingKernelSize < 1 || config.closingKernelSize < 1)||
         (config.openingKernelSize > 15 || config.closingKernelSize > 15)){
+
         throw std::invalid_argument("Kernel sizes must be positive integers.");
     }
     if ((config.openingIterations < 0 || config.closingIterations < 0) ||
         (config.openingIterations > 5)||(config.closingIterations > 5)){
+
         throw std::invalid_argument("Iterations must be non-negative integers.");
     }
     if (config.minComponentPixels < 0){
@@ -103,10 +91,7 @@ cv::Mat postprocessMask(const cv::Mat &mask, const MorphologyConfig &config)
 
 cv::Mat createBinaryMask(const cv::Mat &probabilities, double threshold,const MorphologyConfig &config){
 
-    if (!std::isfinite(threshold) ||
-        threshold < 0.0 ||
-        threshold > 1.0) {
-
+    if (!std::isfinite(threshold) ||threshold < 0.0 ||threshold > 1.0) {
         throw std::invalid_argument("Invalid threshold");
     }
     if (probabilities.empty() || probabilities.type() != CV_32FC1) {
@@ -118,12 +103,7 @@ cv::Mat createBinaryMask(const cv::Mat &probabilities, double threshold,const Mo
 
     cv::Mat result;
 
-    cv::compare(
-        probabilities,
-        cv::Scalar(threshold),
-        result,
-        cv::CMP_GT
-    );
+    cv::compare(probabilities,cv::Scalar(threshold),result,cv::CMP_GT);
 
     result = postprocessMask(result, config);
     return result;

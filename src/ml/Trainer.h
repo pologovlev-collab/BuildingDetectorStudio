@@ -35,15 +35,9 @@ struct Batch
 };
 
 
-void trainModel(const std::vector<TileSample>& trainSamples,
-                const std::vector<TileSample>& valSamples,
-                const TrainConfig& config);
+void trainModel(const std::vector<TileSample>& trainSamples,const std::vector<TileSample>& valSamples,const TrainConfig& config);
                 
-EpochResult validate(
-    BDSUnet& model, 
-    const std::vector<TileSample>& valSamples,
-    size_t batchSize,
-    const torch::Device& device);
+EpochResult validate(BDSUnet& model, const std::vector<TileSample>& valSamples,size_t batchSize,const torch::Device& device);
 
 Batch loadBatch(
     const std::vector<TileSample>& samples,

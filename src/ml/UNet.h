@@ -19,4 +19,5 @@ struct BDSUnetImpl : torch::nn::Module {
     BDSUnetImpl(bool useBatchNorm=false);
     torch::Tensor forward(torch::Tensor x);
 };
+
 TORCH_MODULE(BDSUnet);

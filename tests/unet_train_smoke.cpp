@@ -2,9 +2,7 @@
 #include <iostream>
 
 int main(){
-    torch::Device device(
-        torch::cuda::is_available()? torch::kCUDA:torch::kCPU
-    );
+    torch::Device device(torch::cuda::is_available()? torch::kCUDA:torch::kCPU);
     std::cout<<"Using device: "<<device<<std::endl;
     torch::manual_seed(42);
 

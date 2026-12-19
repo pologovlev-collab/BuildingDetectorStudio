@@ -26,6 +26,7 @@ double calculateIoU(const SegmentationMetrics& metrics){
     if (metrics.tp+metrics.fp+metrics.fn==0){
         return NAN;
     }
+    
     return static_cast<double>(metrics.tp)/(metrics.tp+metrics.fp+metrics.fn);
 }
 

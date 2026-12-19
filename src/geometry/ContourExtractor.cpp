@@ -5,14 +5,11 @@
 #include <algorithm>
 #include <stdexcept>
 #include <cmath>
-std::vector<BuildingCandidate> extractBuildings(const cv::Mat &mask, double minArea)
-{
-    if (!std::isfinite(minArea) || minArea < 0.0)
-    {
+std::vector<BuildingCandidate> extractBuildings(const cv::Mat &mask, double minArea){
+    if (!std::isfinite(minArea) || minArea < 0.0){
         throw std::invalid_argument("minArea must be a non-negative finite value.");
     }
-    if (mask.empty() || mask.type() != CV_8UC1)
-    {
+    if (mask.empty() || mask.type() != CV_8UC1){
         throw std::invalid_argument("Input mask must be a non-empty single-channel 8-bit image.");
     }
 
@@ -22,23 +19,19 @@ std::vector<BuildingCandidate> extractBuildings(const cv::Mat &mask, double minA
 
     std::vector<BuildingCandidate> buildings;
 
-    for (const auto &contour : contours)
-    {
-        if (contour.size() < 3)
-        {
+    for (const auto &contour : contours){
+        if (contour.size() < 3){
             continue;
         }
         double area = cv::contourArea(contour);
 
-        if (area < minArea || area <= 0.0)
-        {
+        if (area < minArea || area <= 0.0){
             continue;
         }
 
         double perimeter = cv::arcLength(contour, true);
         auto bbox = cv::boundingRect(contour);
-        if (perimeter <= 0.0 || bbox.width <= 0 || bbox.height <= 0)
-        {
+        if (perimeter <= 0.0 || bbox.width <= 0 || bbox.height <= 0){
             continue;
         }
 
@@ -50,8 +43,7 @@ std::vector<BuildingCandidate> extractBuildings(const cv::Mat &mask, double minA
         double epsilon = std::min(0.01 * perimeter, 5.0);
 
         cv::approxPolyDP(contour, polygon, epsilon, true);
-        if (polygon.size() < 3 || cv::contourArea(polygon) <= 0.0)
-        {
+        if (polygon.size() < 3 || cv::contourArea(polygon) <= 0.0){
             polygon = contour;
         }
 
@@ -59,20 +51,17 @@ std::vector<BuildingCandidate> extractBuildings(const cv::Mat &mask, double minA
         cv::convexHull(contour, hull);
         double hullArea = cv::contourArea(hull);
         double solidity = 0.0;
-        if (hullArea > 0.0)
-        {
+        if (hullArea > 0.0){
             solidity = area / hullArea;
         }
 
         cv::Moments moments = cv::moments(contour);
         cv::Point2d center;
-        if (std::abs(moments.m00) > 1e-9)
-        {
+        if (std::abs(moments.m00) > 1e-9){
             center.x = moments.m10 / moments.m00;
             center.y = moments.m01 / moments.m00;
         }
-        else
-        {
+        else{
             center.x = bbox.x + bbox.width / 2.0;
             center.y = bbox.y + bbox.height / 2.0;
         }

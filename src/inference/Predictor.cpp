@@ -10,11 +10,7 @@
 #include<vector>
 
 namespace{
-    std::vector<int> generatePositions(
-    int length,
-    int tileSize,
-    int stride
-    ){
+    std::vector<int> generatePositions(int length,int tileSize,int stride){
         if (tileSize <= 0 || stride <= 0 || stride > tileSize) {
             throw std::invalid_argument("Tile size and stride must be positive");
         }
@@ -52,21 +48,17 @@ namespace{
 }
 
 Predictor::Predictor(const std::string &weightsPath, bool useCuda, bool useBatchNorm)
-    : device_(useCuda ? torch::kCUDA : torch::kCPU),model_(useBatchNorm)
-{
-    if (useCuda && !torch::cuda::is_available())
-    {
+    : device_(useCuda ? torch::kCUDA : torch::kCPU),model_(useBatchNorm){
+    if (useCuda && !torch::cuda::is_available()){
         throw std::runtime_error("CUDA is not available");
     }
     torch::load(model_, weightsPath, torch::Device(torch::kCPU));
     model_->to(device_);
     model_->eval();
 };
-cv::Mat Predictor::predictTile(const cv::Mat &tile)
-{
+cv::Mat Predictor::predictTile(const cv::Mat &tile){
 
-    if (tile.empty() || tile.rows != bds::kTileSize  || tile.cols != bds::kTileSize || tile.type() != CV_8UC3)
-    {
+    if (tile.empty() || tile.rows != bds::kTileSize  || tile.cols != bds::kTileSize || tile.type() != CV_8UC3){
         throw std::runtime_error("Invalid tile");
     }
     torch::NoGradGuard noGrad;
@@ -75,25 +67,17 @@ cv::Mat Predictor::predictTile(const cv::Mat &tile)
     auto logits = model_->forward(tensor);
     auto probabilities = torch::sigmoid(logits);
 
-    if (probabilities.sizes() != torch::IntArrayRef({1, 1, bds::kTileSize, bds::kTileSize}))
-    {
+    if (probabilities.sizes() != torch::IntArrayRef({1, 1, bds::kTileSize, bds::kTileSize})){
         throw std::runtime_error("Unexpected output shape");
     }
 
-    auto probabilityTensor = probabilities
-                                 .squeeze(0)
-                                 .squeeze(0)
-                                 .to(torch::kCPU)
-                                 .contiguous();
+    auto probabilityTensor = probabilities.squeeze(0).squeeze(0).to(torch::kCPU).contiguous();
     cv::Mat result(tile.rows, tile.cols, CV_32FC1, probabilityTensor.data_ptr<float>());
 
     return result.clone();
 }
 
-cv::Mat Predictor::predictSingleScale(
-    const cv::Mat& image,
-    const InferenceConfig& config
-){
+cv::Mat Predictor::predictSingleScale(const cv::Mat& image,const InferenceConfig& config){
     constexpr int tileSize = bds::kTileSize;
     if (config.stride > tileSize || config.stride < 1){
         throw std::runtime_error("Invalid stride");
@@ -120,14 +104,7 @@ cv::Mat Predictor::predictSingleScale(
             cv::Mat tile = image(region);
             cv::Mat padded;
 
-            cv::copyMakeBorder(
-                tile,
-                padded,
-                0,
-                tileSize - height,
-                0,
-                tileSize - width,
-                cv::BORDER_REPLICATE | cv::BORDER_ISOLATED);
+            cv::copyMakeBorder(tile,padded, 0, tileSize - height, 0, tileSize - width, cv::BORDER_REPLICATE | cv::BORDER_ISOLATED);
             cv::Mat predicted;
             if (config.useTTA){
                 predicted = predictTileWithTTA(padded);
@@ -137,7 +114,6 @@ cv::Mat Predictor::predictSingleScale(
             }
 
             cv::Mat cropped = predicted(cv::Rect(0, 0, width, height));
-
 
             cv::Mat croppedWeights = weightWindow(cv::Rect(0, 0, width, height));
             
@@ -195,13 +171,7 @@ cv::Mat Predictor::predictProbabilities(const cv::Mat &image, const InferenceCon
         cv::Mat singleScaleProbabilities = predictSingleScale(resizedImage, config);
         
         if (singleScaleProbabilities.size() != image.size()) {
-            cv::resize(
-                singleScaleProbabilities,
-                singleScaleProbabilities,
-                image.size(),
-                0, 0,
-                scale < 1.0 ? cv::INTER_LINEAR : cv::INTER_AREA
-            );
+            cv::resize(singleScaleProbabilities,singleScaleProbabilities,image.size(),0, 0,scale < 1.0 ? cv::INTER_LINEAR : cv::INTER_AREA);
         }
 
         probobilitySum += singleScaleProbabilities;
@@ -212,9 +182,7 @@ cv::Mat Predictor::predictProbabilities(const cv::Mat &image, const InferenceCon
 
 }
 
-cv::Mat Predictor::predictTileWithTTA(
-    const cv::Mat& tile
-){
+cv::Mat Predictor::predictTileWithTTA(const cv::Mat& tile){
     cv::Mat sum = predictTile(tile);
     const int flipCodes[] = {0, 1, -1};
     for(int flipCode : flipCodes){

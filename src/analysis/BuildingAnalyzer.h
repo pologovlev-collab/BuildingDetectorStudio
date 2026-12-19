@@ -17,17 +17,11 @@ struct AnalysisConfig{
 };
 
 struct AnalysisResult{
-
     cv::Mat probabilities;
     cv::Mat mask;
     cv::Mat overlay;
-
     std::vector<BuildingCandidate>buildings;
 
 };
 
-AnalysisResult analyzeImage(
-    Predictor& predictor,
-    const cv::Mat& image,
-    const AnalysisConfig& config
-);
+AnalysisResult analyzeImage(Predictor& predictor,const cv::Mat& image,const AnalysisConfig& config);

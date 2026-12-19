@@ -89,6 +89,8 @@ public:
     Q_INVOKABLE void selectBuilding(double u, double v);
     Q_INVOKABLE void analyze(const QUrl &imageUrl, bool useCuda,int profile,double threshold,double minArea,bool clearMask);
     Q_INVOKABLE void clearResults();
+    Q_INVOKABLE void saveImage(const QUrl& fileUrl, int mode);
+    Q_INVOKABLE void saveJson(const QUrl& fileUrl);
 
     Q_SIGNAL void modelChanged();
     Q_SIGNAL void stateChanged();

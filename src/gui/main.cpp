@@ -1,6 +1,6 @@
 #include <QGuiApplication>
 #include<QQmlApplicationEngine>
-#include <QQmlContext>
+#include <QVariant>
 #include "AnalysisController.h"
 
 int main(int argc,char* argv[]){
@@ -10,7 +10,10 @@ int main(int argc,char* argv[]){
 
     QQmlApplicationEngine engine;
 
-    engine.rootContext()->setContextProperty("controller",&controller);
+    engine.setInitialProperties({{"controller", QVariant::fromValue(&controller)}});
     engine.loadFromModule("ExampleUi","Main");
+    if (engine.rootObjects().isEmpty()) {
+        return -1;
+    }
     return app.exec();
 }

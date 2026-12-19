@@ -6,6 +6,8 @@
 #include <opencv2/imgproc.hpp>
 #include <stdexcept>
 #include <QPointF>
+#include <QImage>
+#include "BuildingExporter.h"
 
 AnalysisController::AnalysisController(QObject *parent)
     : QObject(parent) {
@@ -22,7 +24,9 @@ AnalysisController::AnalysisController(QObject *parent)
                     maskUrl_ = QUrl();
                     overlayUrl_ = QUrl();
                 }
-                status_="Анализ завершен";
+                else{
+                    status_="Анализ завершен";
+                }
             }
             busy_=false;
             Q_EMIT stateChanged(); 
@@ -113,7 +117,7 @@ void AnalysisController::analyze(const QUrl &imageUrl, bool useCuda,int profile,
             config.inference.weightBlending = true;
             config.inference.useTTA = true;
         }
-        else{
+        else if(profile==2){
 
             config.inference.stride = 128;
             config.inference.weightBlending = true;
@@ -125,6 +129,12 @@ void AnalysisController::analyze(const QUrl &imageUrl, bool useCuda,int profile,
 
 
             config.inference.scales = {0.5, 1.0, 1.5};
+        }
+        else{
+            busy_ = false;
+            status_ = "Ошибка: Неизвестный профиль";
+            Q_EMIT stateChanged();
+            return;
         }
         clearResults();
         busy_ = true;
@@ -202,19 +212,7 @@ bool AnalysisController::publishImage(){
 
 void AnalysisController::selectBuilding(double u, double v){
     selectedIndex_ = -1;
-    if(result_.buildings.empty()){
-        Q_EMIT selectionChanged();
-        return;
-    }
-    if(original_.empty()){
-        Q_EMIT selectionChanged();
-        return;
-    }
-    if(u < 0.0 || u > 1.0 || v < 0.0 || v > 1.0){
-        Q_EMIT selectionChanged();
-        return;
-    }
-    if(busy_){
+    if(result_.buildings.empty()||original_.empty()||u < 0.0 || u >= 1.0 || v < 0.0 || v >= 1.0||busy_||!hasResults()){
         Q_EMIT selectionChanged();
         return;
     }
@@ -239,7 +237,7 @@ QVariantMap AnalysisController::selectedBuilding() const{
         map["perimeter"] = building.perimeter;
         map["compactness"] = building.compactness;
         map["solidity"] = building.solidity;
-        map["aspect_ratio"] = building.aspectRatio;
+        map["aspectRatio"] = building.aspectRatio;
         map["center_x"] = building.center.x;
         map["center_y"] = building.center.y;
     }
@@ -258,4 +256,86 @@ QVariantList AnalysisController::selectedPolygon() const{
         }
     }
     return list;
- }
+}
+
+void AnalysisController::saveImage(const QUrl& fileUrl, int mode){
+    if(original_.empty() || result_.overlay.empty() || result_.mask.empty()){
+        status_ = "Ошибка: Нет результатов для сохранения";
+        Q_EMIT stateChanged();
+        return;
+    }
+    if(fileUrl.isEmpty() || !fileUrl.isValid()||!fileUrl.isLocalFile()){
+        status_ = "Ошибка: Неверный путь для сохранения";
+        Q_EMIT stateChanged();
+        return;
+    }
+    if(busy_){
+        status_ = "Ошибка: Анализ в процессе, подождите завершения";
+        Q_EMIT stateChanged();
+        return;
+    }
+    if(!hasResults()){
+        status_ = "Ошибка: Нет результатов для сохранения";
+        Q_EMIT stateChanged();
+        return;
+    }
+    cv::Mat image;
+    switch(mode){
+        case 0:
+            image = original_;
+            break;
+        case 1:
+            image = result_.overlay;
+            break;
+        case 2:
+            image = result_.mask;
+            break;
+        default:
+            status_ = "Ошибка: Неизвестный режим сохранения";
+            Q_EMIT stateChanged();
+            return;
+    };
+    auto format =image.channels()==1? QImage::Format_Grayscale8 : QImage::Format_BGR888;
+    QImage qimage(image.data, image.cols, image.rows, image.step, format);
+    bool saved = qimage.save(fileUrl.toLocalFile(),"PNG");
+    if(!saved){
+        status_ = "Ошибка: Не удалось сохранить изображение";
+    }
+    else{
+        status_ = "Изображение успешно сохранено";
+    }
+    Q_EMIT stateChanged();
+}
+void AnalysisController::saveJson(const QUrl& fileUrl){
+    if(original_.empty() || result_.overlay.empty() || result_.mask.empty()){
+        status_ = "Ошибка: Нет результатов для сохранения";
+        Q_EMIT stateChanged();
+        return;
+    }
+    if(fileUrl.isEmpty() || !fileUrl.isValid()||!fileUrl.isLocalFile()){
+        status_ = "Ошибка: Неверный путь для сохранения";
+        Q_EMIT stateChanged();
+        return;
+    }
+    if(busy_){
+        status_ = "Ошибка: Анализ в процессе, подождите завершения";
+        Q_EMIT stateChanged();
+        return;
+    }
+    if(!hasResults()){
+        status_ = "Ошибка: Нет результатов для сохранения";
+        Q_EMIT stateChanged();
+        return;
+    }
+
+    try{
+        exportBuildingsJson(result_.buildings, original_.size(), fileUrl.toLocalFile().toStdString());
+        status_ = "JSON успешно сохранен";
+    }
+
+    catch(const std::exception &e){
+        status_ = QString::fromUtf8(e.what());
+    }
+
+    Q_EMIT stateChanged();
+}

@@ -4,6 +4,7 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 ApplicationWindow {
     id: window
+    required property var controller
 
     readonly property color backgroundColor: "#0D1117"
     readonly property color panelColor: "#161B22"
@@ -19,10 +20,11 @@ ApplicationWindow {
     readonly property int secondaryFontSize: 13
     readonly property int cornerRadius: 8
     readonly property int buttonHeight: 44
+    readonly property bool resultReady:window.controller.hasResults
 
-    property string analysisStatus: "Ожидание анализа"
-    property int imageWidth: 0
-    property int imageHeight: 0
+    onResultReadyChanged: {
+        overlaySelector.currentIndex = resultReady ? 1 : 0
+    }
 
     width:1200
     height:800
@@ -42,7 +44,7 @@ ApplicationWindow {
             Text{
                 text:"BuildingDetector Studio"
                 color: window.textColor
-                size: window.titleFontSize
+                font.pixelSize: window.titleFontSize
             }
             Item{
                 Layout.fillWidth:true
@@ -51,7 +53,7 @@ ApplicationWindow {
             Button{
                 id:exBatt
                 text:"Открыть"
-                enabled: !controller.busy
+                enabled: !window.controller.busy
                 background:Rectangle{
                     color:window.accentColor
                     radius:window.cornerRadius
@@ -70,7 +72,7 @@ ApplicationWindow {
             }
             Button{
                 id:clouseButt
-                enabled: !controller.busy
+                enabled: !window.controller.busy
                 text:"Закрыть"
                 background:Rectangle{
                     color:window.accentColor
@@ -78,7 +80,7 @@ ApplicationWindow {
                 }
                 onClicked:{
                     photo.source=""
-                    controller.clearResults()
+                    window.controller.clearResults()
                 }
                 contentItem:Text{
                     text:clouseButt.text
@@ -90,18 +92,36 @@ ApplicationWindow {
                 }
             }
             Button{
-                id:downloadButt
-                text:"Скачать"
-                enabled: !controller.busy
+                id:downloadPngButt
+                text:"Сохранить PNG"
+                enabled: !window.controller.busy ||window.controller.hasResults
+                opacity: enabled ? 1.0 : 0.45
                 background:Rectangle{
                     color:window.accentColor
                     radius:window.cornerRadius
                 }
-                onClicked:{
-                    
-                }
+                onClicked: saveImageDialog.open()
                 contentItem:Text{
-                    text:exBatt.text
+                    text:downloadPngButt.text
+                    color:"white"
+                    font.pixelSize:window.titleFontSize
+                    font.bold:true
+                    horizontalAlignment:Text.AlignHCenter
+                    verticalAlignment:Text.AlignVCenter
+                }
+            }
+            Button{
+                id:downloadJsonButt
+                text:"Сохранить JSON"
+                enabled: !window.controller.busy ||window.controller.hasResults
+                opacity: enabled ? 1.0 : 0.45
+                background:Rectangle{
+                    color:window.accentColor
+                    radius:window.cornerRadius
+                }
+                onClicked: saveJsonDialog.open()
+                contentItem:Text{
+                    text:downloadJsonButt.text
                     color:"white"
                     font.pixelSize:window.titleFontSize
                     font.bold:true
@@ -114,6 +134,7 @@ ApplicationWindow {
     }
     RowLayout{
         anchors.fill:parent
+        
             Rectangle{
                 id:rec
                 radius:window.cornerRadius
@@ -129,7 +150,7 @@ ApplicationWindow {
                     Text{
                         text:"Параметры анализа"
                         color:window.textColor
-                        font.pixelSize:window.labelFontSize
+                        font.pixelSize:window.titleFontSize
                         font.bold:true
                     }
                     Text{
@@ -145,11 +166,11 @@ ApplicationWindow {
                             "U-Net V1 - базовая",
                             "U-Net V3 - улучшенная"
                         ]
-                        currentIndex:controller.modelIndex
-                        enabled: !controller.busy
+                        currentIndex:window.controller.modelIndex
+                        enabled: !window.controller.busy
 
                         onActivated:(index)=> {
-                            controller.modelIndex = index
+                            window.controller.modelIndex = index
                         }
 
                     }
@@ -162,37 +183,43 @@ ApplicationWindow {
                             "Точный - TTA",
                             "Максимальный - TTA + Multiscale"
                         ]
-                        currentIndex:controller.profileIndex
-                        enabled: !controller.busy
+                        currentIndex: 1
+                        enabled: !window.controller.busy
 
-                        onActivated:(index)=> {
-                            controller.profileIndex = index
+                        onActivated: (index) => {
+                            thresholdSlider.value = index === 2 ? 0.35 : 0.45
                         }
 
                     }
                     Text{
                         text: "Порог вероятности: " + thresholdSlider.value.toFixed(2)
+                        color: window.textColor
+                        font.pixelSize: window.labelFontSize
                     }
                     Slider{
                         id:thresholdSlider
-                        from:0.0
-                        to:1.0
+                        width: parent.width
+                        from:0.05
+                        to:0.95
                         stepSize:0.05
-                        value:controller.threshold
-                        enabled: !controller.busy
-                        
+                        value:0.45
+                        enabled: !window.controller.busy
+                        snapMode: Slider.SnapAlways
                     }
                     Text{
                         text: "Минимальная площадь: " + Math.round(minAreaSlider.value) + " px²"
+                        color: window.textColor
+                        font.pixelSize: window.labelFontSize
                     }
                     Slider{
                         id:minAreaSlider
+                        width: parent.width
                         from:0
                         to:1000
-                        stepSize:1
-                        value:controller.minArea
-                        enabled: !controller.busy
-                       
+                        stepSize:5
+                        value:20
+                        enabled: !window.controller.busy
+                        snapMode: Slider.SnapAlways
                     }
 
                     CheckBox {
@@ -201,83 +228,86 @@ ApplicationWindow {
                         palette.windowText: window.textColor
                         font.pixelSize:window.labelFontSize
                         checked: true
-                        enabled: !controller.busy
+                        enabled: !window.controller.busy
                     }
 
                     CheckBox {
                         id:clearMaskSelector
                         text: "Очистить маску от шумов"
                         font.pixelSize:window.labelFontSize
+                        palette.windowText: window.textColor
                         checked: true
-                        enabled: !controller.busy
+                        enabled: !window.controller.busy
                     }
 
                     Button{
-                        text:controller.busy?"Анализ...":"Начать анализ"
-                        enabled: !controller.busy 
+                        text:window.controller.busy?"Анализ...":"Начать анализ"
+                        enabled: !window.controller.busy 
                                   && photo.status === Image.Ready
-                                  && controller.modelAvailable
+                                  && window.controller.modelAvailable
+                        width: parent.width
+                        height: window.buttonHeight
                         onClicked: {
-                            controller.analyze(
+                            window.controller.analyze(
                             photo.source,
                             gpuSelector.checked,
                             profileSelector.currentIndex,
                             thresholdSlider.value,
                             minAreaSlider.value,
                             clearMaskSelector.checked);
-                            window.analysisStatus = "Анализ завершён"
                         }
                     }
 
                     Text{
-                        text:"найдено зданий: "+controller.buildingCount
-                        palette.windowText: window.textColor
+                        text:"найдено зданий: "+window.controller.buildingCount
+                        color: window.textColor
                         font.pixelSize:window.labelFontSize
                         font.bold:true
                     }
                     Text{
-                        text:controller.status
-                        palette.windowText: window.textColor
+                        text:window.controller.status
+                        color: window.textColor
                         font.pixelSize:window.labelFontSize
                         font.bold:true
                     }
                     Column{
-                        property var building: controller.selectedBuilding
+                        id: details
+                        property var building: window.controller.selectedBuilding
                         visible: building.id!==undefined
                         spacing:window.elementSpacing
                         Text{
-                            text:"Выбрано здание: "+building.id
-                            palette.windowText: window.textColor
+                            text:"Выбрано здание: "+details.building.id
+                            color: window.textColor
                             font.pixelSize:window.labelFontSize
                             font.bold:true
                         }
                         Text{
-                            text:"Площадь: "+Math.round(building.area)+" px²"
-                            palette.windowText: window.textColor
+                            text:"Площадь: "+Math.round(details.building.area||0)+" px²"
+                            color: window.textColor
                             font.pixelSize:window.labelFontSize
                             font.bold:true
                         }
                         Text{
-                            text:"Периметр: "+Math.round(building.perimeter)+" px"
-                            palette.windowText: window.textColor
+                            text:"Периметр: "+Math.round(details.building.perimeter||0)+" px"
+                            color: window.textColor
                             font.pixelSize:window.labelFontSize
                             font.bold:true
                         }
                         Text{
-                            text:"компактность: "+building.compactness.toFixed(2)
-                            palette.windowText: window.textColor
+                            text:"компактность: "+Number(details.building.compactness??0).toFixed(2)
+                            color: window.textColor
                             font.pixelSize:window.labelFontSize
                             font.bold:true
                         }
                         Text{
-                            text:"коэф. вытянутости: "+building.solidity.toFixed(2)
-                            palette.windowText: window.textColor
+                            text:"Заполнение выпуклой оболочки: "+Number(details.building.solidity??0).toFixed(2)
+                            color: window.textColor
                             font.pixelSize:window.labelFontSize
                             font.bold:true
                         }
                         Text{
-                            text:"Соотношение сторон: "+building.aspectRatio.toFixed(2)
-                            palette.windowText: window.textColor
+                            text:"Соотношение сторон: "+Number(details.building.aspectRatio??0).toFixed(2)
+                            color: window.textColor
                             font.pixelSize:window.labelFontSize
                             font.bold:true
                         }
@@ -286,7 +316,7 @@ ApplicationWindow {
                     
                 }
 
-        }
+            }
         Rectangle{
             id:workspace
             Layout.fillHeight:true
@@ -302,8 +332,34 @@ ApplicationWindow {
                 nameFilters:["картинки (*.png *.jpg *.jpeg)"]
 
                 onAccepted:{
-                    
+                    window.controller.clearResults()
+                    overlaySelector.currentIndex = 0
                     photo.source=selectedFile
+                }
+            }
+
+            FileDialog{
+                id:saveImageDialog
+
+                title:"Сохранить изображение"
+                fileMode:FileDialog.SaveFile
+                defaultSuffix:"png"
+                nameFilters:["PNG (*.png)"]
+
+                onAccepted:{
+                    window.controller.saveImage(selectedFile,overlaySelector.currentIndex)
+                }
+            }
+            FileDialog{
+                id:saveJsonDialog
+
+                title:"Экспортировать здания в Json"
+                fileMode:FileDialog.SaveFile
+                defaultSuffix:"json"
+                nameFilters:["Json (*.json)"]
+
+                onAccepted:{
+                    window.controller.saveJson(selectedFile)
                 }
             }
 
@@ -325,12 +381,10 @@ ApplicationWindow {
                         "Результат",
                         "Маска"
                     ]
-                    currentIndex:controller.overlayIndex
-                    enabled: !controller.busy && photo.status === Image.Ready
+                    currentIndex: 0
+                    z: 2
 
-                    onActivated:(index)=> {
-                        controller.overlayIndex = index
-                    }
+                    enabled: window.controller.hasResults&& !window.controller.busy
                 }
 
                 Image {
@@ -349,11 +403,11 @@ ApplicationWindow {
                         cache: false
                         asynchronous: true
                         source: {
-                            if (!controller.hasResults) return ""
+                            if (!window.controller.hasResults) return ""
                             if (overlaySelector.currentIndex === 1)
-                                return controller.overlayUrl
+                                return window.controller.overlayUrl
                             if (overlaySelector.currentIndex === 2)
-                                return controller.maskUrl
+                                return window.controller.maskUrl
                             return ""
                         }
                     }
@@ -361,37 +415,38 @@ ApplicationWindow {
                     Canvas{
                         id:canvas
                         anchors.fill: parent
-                        visible: controller.hasResults && !controller.busy
-                        property var points: controller.selectedPolygon
+                        visible: window.controller.hasResults && !window.controller.busy
+                        property var points: window.controller.selectedPolygon
+
+                        onPointsChanged: requestPaint()
+                        onWidthChanged: requestPaint()
+                        onHeightChanged: requestPaint()
 
                         onPaint: {
-                            var ctx = getContext("2d")
+                            const ctx = getContext("2d")
                             ctx.clearRect(0, 0, width, height)
                             ctx.lineWidth = 3
                             ctx.strokeStyle = "#22D3EE"
-                            for(var i=0; i<points.length; ++i){
-                                var building = points[i]
-                                if(building.polygon.length < 2) continue
-                                ctx.beginPath()
-                                var firstPoint = building.polygon[0]
-                                ctx.moveTo(firstPoint.x * photo.width, firstPoint.y * photo.height)
-                                for(var j=1; j<building.polygon.length; ++j){
-                                    var point = building.polygon[j]
-                                    ctx.lineTo(point.x * photo.width, point.y * photo.height)
-                                }
-                                ctx.closePath()
-                                ctx.stroke()
+                            if (points.length < 3)
+                                return
+
+                            ctx.beginPath()
+                            ctx.moveTo(points[0].x * width, points[0].y * height)
+
+                            for (let i = 1; i < points.length; ++i) {
+                                ctx.lineTo(points[i].x * width, points[i].y * height)
                             }
+
+                            ctx.closePath()
+                            ctx.stroke()
                         }
                     }
 
                     MouseArea{
                         anchors.fill: parent
-                        enabled: controller.hasResults && !controller.busy
-                        onClicked: {
-                            var u = mouse.x / photo.width
-                            var v = mouse.y / photo.height
-                            controller.selectBuilding(u, v)
+                        enabled: window.controller.hasResults && !window.controller.busy
+                        onClicked:(mouse)=>{
+                            window.controller.selectBuilding(mouse.x / width,mouse.y / height)
                         }
                     }
                 }
@@ -402,7 +457,7 @@ ApplicationWindow {
                 anchors.centerIn:parent
                 visible:photo.status===Image.Null
     
-                text:"Выберать Изображение"
+                text:"Выбрать Изображение"
                 implicitWidth:220
                 implicitHeight:48
 
@@ -441,17 +496,22 @@ ApplicationWindow {
             anchors.rightMargin:window.panelPadding
 
             Label{
-                text:window.analysisStatus
+                text: window.controller.status
                 color:window.textColor
-                font.pixelSize:window.labelFontSize
+                font.pixelSize:window.titleFontSize
+                Layout.fillWidth:true
+                elide:Text.ElideRight
             }
             Item{
                 Layout.fillWidth:true
             }
             Label{
-                text:window.imageWidth+" x "+window.imageHeight
-                color:window.secondaryColor
+                
+                text: photo.status === Image.Ready? photo.sourceSize.width + " × " +photo.sourceSize.height : ""
+                color:window.textColor
                 font.pixelSize:window.secondaryFontSize
+                Layout.fillWidth:true
+                elide:Text.ElideRight
             }
         }
 
